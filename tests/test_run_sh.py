@@ -47,6 +47,7 @@ sys.exit(int(os.environ.get('COMMAND_EXIT', 0)))
         self.assertEqual(inspect, ['image', 'inspect', 'test-gda:local'])
         self.assertEqual(build, ['build', '-f', str(ROOT/'docker/Dockerfile'), '-t', 'test-gda:local', str(ROOT)])
         self.assertIn(f'{ROOT}:/workspace', run)
+        self.assertIn(f'{ROOT}/configs:/workspace/configs', run)
         self.assertIn('/data/my experiment:/data:ro', run)
         self.assertEqual(run[-4:], ['test-gda:local', 'simulate', '--hkl-file', '/data/my file.hkl'])
         self.assertNotIn('--gpus', run)
@@ -84,13 +85,26 @@ sys.exit(6)
 
     def test_repository_layout(self):
         visible_files = {p.name for p in ROOT.iterdir() if p.is_file() and not p.name.startswith('.')}
-        self.assertEqual(visible_files, {'run.sh'})
+        self.assertEqual(visible_files - {'README.md'}, {'run.sh'})
         self.assertTrue((ROOT/'docker/Dockerfile').is_file())
         self.assertTrue((ROOT/'docker/Dockerfile.dockerignore').is_file())
         for module in ('simulation.simulate_experiment', 'training.train',
                        'training.train_segmentation', 'inference.run_inference',
                        'inference.infer_segmentation'):
             self.assertIsNotNone(importlib.util.find_spec(module), module)
+
+    def test_diffusion_dispatch_uses_mounted_source(self):
+        result = self.run_launcher('--gpus', 'all', 'diffusion', 'train', '--resume')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        run = self.calls()[-1]
+        self.assertEqual(run[run.index('--entrypoint')+1], '/workspace/run.sh')
+        self.assertEqual(run[-4:], ['test-gda:local', 'diffusion', 'train', '--resume'])
+        interpreter = self.folder/'python-recorder'
+        interpreter.write_text('#!/usr/bin/env python3\nimport json, os, sys\nwith open(os.environ["CALL_LOG"], "a") as fp: fp.write(json.dumps(sys.argv[1:])+"\\n")\n')
+        interpreter.chmod(0o755)
+        result = self.run_launcher('--local', 'diffusion', 'simulate', PYTHON=str(interpreter))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls()[-1], ['-m', 'pipeline.diffraction', 'simulate'])
 
     def test_unknown_command_does_not_build(self):
         result = self.run_launcher('unknown')

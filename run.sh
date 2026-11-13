@@ -8,6 +8,7 @@ Usage: ./run.sh [--local] [--mount HOST:CONTAINER[:ro]] [--gpus auto|none|all|DE
 Commands (remaining arguments are forwarded unchanged):
   simulate              Configured rotation experiment (default config if omitted)
   simulate-random       Original random-orientation training-data simulator
+  diffusion             Real-data download, simulation sweep, DDPM training and translation
   train                 Classification training
   train-segmentation    Segmentation training
   infer                 Classification inference
@@ -26,7 +27,9 @@ Commands (remaining arguments are forwarded unchanged):
   help                  Show this help
 
 By default, build the image if missing, then run in Docker. The repository is
-mounted at /workspace, outputs persist, and Linux files use your UID/GID.
+mounted at /workspace, with configs/ explicitly mounted at /workspace/configs.
+Saved config edits apply on the next run without rebuilding the image.
+Outputs persist, and Linux files use your UID/GID.
 Relative paths refer to the repository root. Mount outside data paths explicitly:
   ./run.sh --mount /data:/data simulate --hkl-file /data/output.hkl --intensity-mode hkl
   ./run.sh train --root_dir data/processed --num_epochs 8
@@ -36,7 +39,7 @@ Relative paths refer to the repository root. Mount outside data paths explicitly
 
 Environment: GDA_IMAGE (default geometric-diffraction:latest), GDA_GPUS (auto),
 GDA_SHM_SIZE (2g), PYTHON (python3, local/container interpreter).
-GPU auto mode enables all GPUs for training/inference only when nvidia-smi works.
+GPU auto mode enables all GPUs for diffusion/training/inference when nvidia-smi works.
 Explicit GPU use requires NVIDIA Container Toolkit. --local uses installed Python.
 Documentation: docs/README.md
 HELP
@@ -61,7 +64,7 @@ command="${1:-help}"
 if (($#)); then shift; fi
 case "$command" in
     help|-h|--help) usage; exit 0 ;;
-    simulate|simulate-random|train|train-segmentation|infer|infer-segmentation|split|prepare-segmentation|convert-tif|synthetic|stats|overlay|extract-peaks|test|python|shell|build) ;;
+    simulate|simulate-random|diffusion|train|train-segmentation|infer|infer-segmentation|split|prepare-segmentation|convert-tif|synthetic|stats|overlay|extract-peaks|test|python|shell|build) ;;
     *) echo "Unknown command: $command. Run ./run.sh help." >&2; exit 2 ;;
 esac
 
@@ -84,6 +87,7 @@ if [[ "${GDA_IN_CONTAINER:-0}" == 1 || "$local_mode" == 1 ]]; then
             if [[ "$has_config" == 0 ]]; then set -- --config configs/rotation_experiment.json "$@"; fi
             exec "$python_bin" -m simulation.rotation_experiment "$@" ;;
         simulate-random) module=simulation.simulate_experiment ;;
+        diffusion) module=pipeline.diffraction ;;
         train) module=training.train ;;
         train-segmentation) module=training.train_segmentation ;;
         infer) module=inference.run_inference ;;
@@ -114,7 +118,7 @@ fi
 if ! docker image inspect "$image" >/dev/null 2>&1; then
     docker build -f "$repo_dir/docker/Dockerfile" -t "$image" "$repo_dir"
 fi
-run_args=(run --rm --init --shm-size "${GDA_SHM_SIZE:-2g}")
+run_args=(run --rm --init --entrypoint /workspace/run.sh --shm-size "${GDA_SHM_SIZE:-2g}")
 # Avoid root-owned experiment and checkpoint files on Linux bind mounts.
 if [[ "$(uname -s)" == Linux ]]; then run_args+=(--user "$(id -u):$(id -g)"); fi
 if [[ -t 0 ]]; then run_args+=(-i); fi
@@ -122,11 +126,12 @@ if [[ -t 0 && -t 1 ]]; then run_args+=(-t); fi
 if [[ "$gpus" == auto ]]; then
     gpus=none
     case "$command" in
-        train|train-segmentation|infer|infer-segmentation)
+        diffusion|train|train-segmentation|infer|infer-segmentation)
             if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then gpus=all; fi ;;
     esac
 fi
 if [[ "$gpus" != none ]]; then run_args+=(--gpus "$gpus"); fi
-run_args+=(--volume "$repo_dir:/workspace" --workdir /workspace)
+# Keep configuration files live from the host, including when using a built image.
+run_args+=(--volume "$repo_dir:/workspace" --volume "$repo_dir/configs:/workspace/configs" --workdir /workspace)
 run_args+=("${mounts[@]}")
 exec docker "${run_args[@]}" "$image" "$command" "$@"

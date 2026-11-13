@@ -1,0 +1,144 @@
+{
+  "workspace": "data/real_diffraction",
+  "base_config": "rotation_experiment.json",
+  "records": [
+    "13943915",
+    "18402256",
+    "21487333",
+    "7794779",
+    "13268607",
+    "13938423"
+  ],
+  "validation_records": [
+    "13943915"
+  ],
+  "seed": 42,
+  "image_size": 128,
+  "normalization": {
+    "low_percentile": 1.0,
+    "high_percentile": 99.9,
+    "log_gain": 100.0
+  },
+  "max_real_frames_per_record": 512,
+  "synthetic": {
+    "experiments": 24,
+    "random_orientation": true,
+    "overrides": {
+      "image_size": 256,
+      "focal_length_px": 2560,
+      "start_deg": -60,
+      "stop_deg": 60,
+      "step_deg": 2,
+      "sum_frames": 2,
+      "intensity_mode": "constant",
+      "hkl_file": null
+    },
+    "parameters": {
+      "resolution": {
+        "uniform": [
+          0.8,
+          1.3
+        ]
+      },
+      "focal_length_px": {
+        "uniform": [
+          1800,
+          3400
+        ]
+      },
+      "spot_radius_px": {
+        "choices": [
+          1,
+          2,
+          3
+        ]
+      },
+      "constant_intensity": {
+        "log_uniform": [
+          100,
+          3000
+        ]
+      },
+      "excitation_error": {
+        "log_uniform": [
+          0.0001,
+          0.003
+        ]
+      },
+      "excitation_error_slope": {
+        "uniform": [
+          0,
+          0.003
+        ]
+      },
+      "background_gaussian_amplitude": {
+        "uniform": [
+          0,
+          1.0
+        ]
+      },
+      "background_gaussian_sigma_px": {
+        "uniform": [
+          40,
+          120
+        ]
+      },
+      "background_gaussian_edge_multiplier": {
+        "uniform": [
+          0.2,
+          1.0
+        ]
+      },
+      "rotation_axis": {
+        "choices": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "training": {
+    "device": "auto",
+    "steps": null,
+    "batch_size": 256,
+    "channels": 32,
+    "timesteps": 1000,
+    "learning_rate": 0.0002,
+    "ema_decay": 0.995,
+    "validate_every": 100,
+    "validation_batches": null,
+    "cpu_threads": 4,
+    "epochs": 500,
+    "microbatch_size": 64,
+    "validation_batch_size": 64,
+    "validate_every_epochs": 1,
+    "patience": 30,
+    "min_delta": 0.0001,
+    "min_epochs": 25
+  },
+  "translation": {
+    "device": "auto",
+    "strength": 0.25,
+    "sampling_steps": 50,
+    "peak_anchor": 0.8,
+    "split": null,
+    "max_frames": null,
+    "cpu_threads": 4
+  },
+  "excluded_records": {
+    "13938423": "Published GRGDS_TFA.zip contains an entirely zero-filled 2,014,176,256-byte MRC, including its header; no usable detector pixels. Original download and metadata retained."
+  }
+}

@@ -9,7 +9,8 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from simulation.rotation_experiment import (load_config, reciprocal_basis, load_hkl,
-    scan_angles, generate_hkl, run_experiment, png_preview)
+    scan_angles, generate_hkl, run_experiment, png_preview, gaussian_background_multiplier)
+from simulation.visualize_rotation import frame_points, write_html
 from simulation.utils.camera_projection import camera_matrices, project_camera, rasterize_camera
 from simulation.utils.simulate_diffraction_experiment import ewald_association, simulate_diffraction_experiment
 
@@ -17,6 +18,62 @@ CELL = dict(a=10, b=10, c=10, alpha=90, beta=90, gamma=90, wavelength=.0251)
 
 
 class RotationTests(unittest.TestCase):
+    def test_gaussian_background(self):
+        gain = gaussian_background_multiplier(5, 2, 1)
+        self.assertEqual(gain[2, 2], 3)
+        self.assertAlmostEqual(gain[2, 3], 1 + 2*np.exp(-.5))
+        np.testing.assert_array_equal(gain, gain[::-1, ::-1])
+        self.assertEqual(gaussian_background_multiplier(5), 1)
+        fading = gaussian_background_multiplier(33, 1, 4, 0)
+        self.assertEqual(fading[16, 16], 1)
+        self.assertAlmostEqual(fading[16, 28], np.exp(-4.5))
+        self.assertLess(fading[0, 0], 1e-6)
+        for edge in (-1, np.nan, np.inf):
+            with self.assertRaisesRegex(ValueError, 'edge_multiplier'):
+                gaussian_background_multiplier(5, 1, 2, edge)
+        for amplitude, sigma in ((-1, 1), (np.nan, 1), (1, 0), (1, np.inf)):
+            with self.assertRaises(ValueError):
+                gaussian_background_multiplier(5, amplitude, sigma)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            cfg = dict(CELL, start_deg=0, stop_deg=.2, step_deg=.1, sum_frames=2,
+                       image_size=33, resolution=5, spot_radius_px=0)
+            raw = run_experiment(cfg, root/'raw')
+            frames = run_experiment(dict(cfg, background_gaussian_amplitude=2,
+                                        background_gaussian_sigma_px=8,
+                                        background_gaussian_edge_multiplier=0), root/'gain')
+            multiplier = gaussian_background_multiplier(33, 2, 8, 0)
+            for frame in frames:
+                expected = np.load(root/'raw'/frame['image']) * multiplier
+                actual = np.load(root/'gain'/frame['image'])
+                np.testing.assert_array_equal(actual, expected)
+                stem = Path(frame['image']).stem
+                with Image.open(root/'gain'/f'{stem}.tif') as image:
+                    np.testing.assert_array_equal(np.asarray(image), expected.astype(np.float32))
+            self.assertEqual(len(raw), len(frames))
+            saved = json.loads((root/'gain'/'config.json').read_text())
+            self.assertEqual(saved['background_gaussian_amplitude'], 2)
+            visualization = json.loads((root/'gain'/'visualization.json').read_text())
+            for frame in frames:
+                with Image.open(root/'gain'/frame['preview']) as image:
+                    np.testing.assert_array_equal(np.asarray(image), png_preview(
+                        np.load(root/'gain'/frame['image']), visualization['vmax']))
+
+    def test_html_scatter(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/'scatter.html'
+            lattice = np.array([[.1, .2, .3]])
+            for selected, angles in ((lattice, np.array([10.])),
+                                     (np.empty((0, 3)), np.empty(0))):
+                write_html(path, lattice, selected, angles, dict(frame=0, angle_deg=10))
+                html = path.read_text()
+                payload = html.split('type="application/json">')[1].split('</script>')[0]
+                figure = json.loads(payload)
+                self.assertEqual(figure['data'][0]['x'], [.1])
+                self.assertEqual(figure['data'][1]['customdata'], angles.tolist())
+                self.assertEqual(figure['layout']['scene']['aspectmode'], 'cube')
+                self.assertIn('Plotly.newPlot', html)
+
     def test_png_scaling(self):
         raw = np.array([[-10, 0, 100, 1000.]])
         original = raw.copy()
@@ -34,6 +91,37 @@ class RotationTests(unittest.TestCase):
         np.testing.assert_allclose(scan_angles(1, 0, -.5), [1, .5, 0])
         with self.assertRaises(ValueError):
             scan_angles(0, 1, -1)
+
+    def test_sum_frames(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            hkl = root/'test.hkl'
+            hkl.write_text('1 0 0 1000\n0 1 0 200.5\n')
+            for step in (.1, -.1):
+                cfg = dict(CELL, start_deg=0, stop_deg=step*20, step_deg=step,
+                           image_size=33, spot_radius_px=0, excitation_error=.01,
+                           intensity_mode='hkl')
+                raw_dir = root/f'raw_{step}'
+                summed_dir = root/f'summed_{step}'
+                raw = run_experiment(cfg, raw_dir, hkl_path=hkl)
+                frames = run_experiment(dict(cfg, sum_frames=10), summed_dir, hkl_path=hkl)
+                self.assertEqual(len(frames), 3)
+                self.assertEqual([f['sample_count'] for f in frames], [10, 10, 1])
+                for index, frame in enumerate(frames):
+                    group = raw[index*10:(index+1)*10]
+                    expected = sum(np.load(raw_dir/f['image']) for f in group)
+                    np.testing.assert_array_equal(np.load(summed_dir/frame['image']), expected)
+                    self.assertEqual(frame['sample_angles_deg'], [f['angle_deg'] for f in group])
+                    self.assertEqual(frame['reflections_on_detector'], sum(f['reflections_on_detector'] for f in group))
+                    with (summed_dir/f'frame_{index:05d}.csv').open() as fp:
+                        rows = list(csv.DictReader(fp))
+                    self.assertEqual(len(rows), frame['reflections_on_detector'])
+                    self.assertTrue(all(float(row['angle_deg']) in frame['sample_angles_deg'] for row in rows))
+                    self.assertEqual(len(frame['sample_extrinsics']), len(group))
+            self.assertEqual(len(scan_angles(-60, 60, .1)[::10]), 121)
+            for value in (0, -1, 1.5, True, '10'):
+                with self.assertRaisesRegex(ValueError, 'sum_frames'):
+                    run_experiment(dict(cfg, sum_frames=value), root/'invalid', hkl_path=hkl)
 
     def test_rotation_geometry(self):
         point = Rotation.from_rotvec([0, np.pi/2, 0]).apply([[1, 0, 0]])
@@ -122,6 +210,13 @@ class RotationTests(unittest.TestCase):
                 points = np.array([[int(row[k]) for k in ('h', 'k', 'l')] for row in records]) @ reciprocal_basis(CELL)
                 xy, _, _ = project_camera(points, intrinsic, extrinsics[frame_index])
                 np.testing.assert_allclose(xy, [[float(r['x']), float(r['y'])] for r in records])
+            lattice, selected, angles, info = frame_points(root/'raw', 1)
+            np.testing.assert_allclose(angles, [90])
+            np.testing.assert_allclose(selected, [[0, .1, 0]], atol=1e-15)
+            self.assertEqual(lattice.shape, (2, 3))
+            self.assertEqual(info['frame'], 1)
+            with self.assertRaises(ValueError):
+                frame_points(root/'raw', -1)
             self.assertEqual(frames[1]['reflections_on_detector'], 1)
             self.assertEqual(json.loads((root/'raw/config.json').read_text())['intensity_mode'], 'hkl')
             run_experiment(cfg, root/'constant', hkl_path=file, intensity_mode='constant')

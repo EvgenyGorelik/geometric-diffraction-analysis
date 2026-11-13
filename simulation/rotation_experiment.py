@@ -101,6 +101,22 @@ def scan_angles(start, stop, step):
     return start + np.arange(count) * step
 
 
+def gaussian_background_multiplier(size, amplitude=0, sigma_px=256, edge_multiplier=1):
+    """Radial gain centered on the image, approaching edge_multiplier."""
+    if not np.isfinite(amplitude) or amplitude < 0:
+        raise ValueError('background_gaussian_amplitude must be finite and nonnegative')
+    if not np.isfinite(sigma_px) or sigma_px <= 0:
+        raise ValueError('background_gaussian_sigma_px must be finite and positive')
+    if not np.isfinite(edge_multiplier) or edge_multiplier < 0:
+        raise ValueError('background_gaussian_edge_multiplier must be finite and nonnegative')
+    if amplitude == 0:
+        return float(edge_multiplier)
+    rows, columns = np.ogrid[:size, :size]
+    center = (size - 1) / 2
+    radius_squared = (rows - center)**2 + (columns - center)**2
+    return edge_multiplier + amplitude * np.exp(-0.5 * radius_squared / sigma_px**2)
+
+
 def png_preview(image, vmax, scale='log'):
     """8-bit visualization only; shared vmax keeps brightness stable across frames."""
     if scale not in ('linear', 'log'):
@@ -143,6 +159,9 @@ def run_experiment(config, output, *, hkl_path=None, intensity_mode=None):
         raise ValueError('rotation_axis must be a finite nonzero 3-vector in laboratory coordinates')
     axis /= np.linalg.norm(axis)
     angles = scan_angles(float(config.get('start_deg', 0)), float(config.get('stop_deg', 180)), float(config.get('step_deg', 1)))
+    sum_frames = config.get('sum_frames', 1)
+    if not isinstance(sum_frames, int) or isinstance(sum_frames, bool) or sum_frames < 1:
+        raise ValueError('sum_frames must be a positive integer')
     initial = np.asarray(config.get('initial_euler_deg', [0, 0, 0]), dtype=float)
     if initial.shape != (3,) or not np.isfinite(initial).all():
         raise ValueError('initial_euler_deg must contain three finite xyz Euler angles')
@@ -164,6 +183,10 @@ def run_experiment(config, output, *, hkl_path=None, intensity_mode=None):
         config.get('principal_point_px'), config.get('camera_distance'))
     spot_radius = config.get('spot_radius_px', 5)
     rasterize_camera(np.empty((0, 2)), np.empty(0), size, spot_radius)  # validate
+    background_amplitude = float(config.get('background_gaussian_amplitude', 0))
+    background_sigma = float(config.get('background_gaussian_sigma_px', size / 4))
+    background_edge = float(config.get('background_gaussian_edge_multiplier', 1))
+    background_multiplier = gaussian_background_multiplier(size, background_amplitude, background_sigma, background_edge)
     png_scale = config.get('png_scale', 'log')
     png_preview(np.zeros((1, 1)), 0, png_scale)  # validate before output
     output = Path(output)
@@ -175,26 +198,43 @@ def run_experiment(config, output, *, hkl_path=None, intensity_mode=None):
                   principal_point_px=intrinsic[:2, 2].tolist(), camera_distance=float(extrinsic[2, 3]),
                   spot_radius_px=spot_radius, image_size=size, wavelength=wavelength, resolution=resolution,
                   start_deg=float(angles[0]), stop_deg=float(config.get('stop_deg', 180)),
-                  step_deg=float(config.get('step_deg', 1)), initial_euler_deg=initial.tolist(),
+                  step_deg=float(config.get('step_deg', 1)), sum_frames=sum_frames, initial_euler_deg=initial.tolist(),
                   excitation_error=tolerance, excitation_error_slope=slope,
-                  excitation_reference_hkl=reference_hkl.tolist(), projection='pinhole', png_scale=png_scale)
+                  excitation_reference_hkl=reference_hkl.tolist(), projection='pinhole', png_scale=png_scale,
+                  background_gaussian_amplitude=background_amplitude, background_gaussian_sigma_px=background_sigma,
+                  background_gaussian_edge_multiplier=background_edge)
     (output/'config.json').write_text(json.dumps(config, indent=2)+'\n')
     (output/'intrinsics.json').write_text(json.dumps(intrinsic.tolist(), indent=2)+'\n')
     extrinsics = []
     frames = []
     png_vmax = 0.0
-    for frame, angle in enumerate(angles):
-        rotation = Rotation.from_rotvec(axis*np.deg2rad(angle))
-        rotated = rotation.apply(reflections)
-        # Effective extrinsic maps the original hkl@basis lattice to this camera.
-        lattice_pose = np.eye(4)
-        lattice_pose[:3, :3] = (rotation * initial_rotation).as_matrix()
-        extrinsics.append((extrinsic @ lattice_pose).tolist())
-        mask, errors, thresholds = ewald_association(rotated, wavelength, tolerance, slope, reference_radius)
-        selected = np.flatnonzero(mask)
-        xy, depths, projected = project_camera(rotated[mask], intrinsic, extrinsic)
-        selected = selected[projected]
-        image, pixels, valid = rasterize_camera(xy, intensities[selected], size, spot_radius)
+    for frame, offset in enumerate(range(0, len(angles), sum_frames)):
+        sample_angles = angles[offset:offset + sum_frames]
+        image = np.zeros((size, size), dtype=np.float64)
+        records = []
+        reflection_count = 0
+        sample_extrinsics = []
+        for angle in sample_angles:
+            rotation = Rotation.from_rotvec(axis*np.deg2rad(angle))
+            rotated = rotation.apply(reflections)
+            # Effective extrinsic maps the original hkl@basis lattice to this camera.
+            lattice_pose = np.eye(4)
+            lattice_pose[:3, :3] = (rotation * initial_rotation).as_matrix()
+            sample_extrinsics.append((extrinsic @ lattice_pose).tolist())
+            mask, errors, thresholds = ewald_association(rotated, wavelength, tolerance, slope, reference_radius)
+            selected = np.flatnonzero(mask)
+            xy, depths, projected = project_camera(rotated[mask], intrinsic, extrinsic)
+            selected = selected[projected]
+            sample_image, pixels, valid = rasterize_camera(xy, intensities[selected], size, spot_radius)
+            image += sample_image
+            reflection_count += int(valid.sum())
+            for j in np.flatnonzero(valid):
+                idx = selected[j]
+                row = [*hkl[idx], intensities[idx], *xy[j], *pixels[j], depths[j], errors[idx], thresholds[idx]]
+                records.append(row + ([float(angle)] if sum_frames > 1 else []))
+        # A summed image has multiple poses; the frame pose is its first sample.
+        extrinsics.append(sample_extrinsics[0])
+        image *= background_multiplier
         png_vmax = max(png_vmax, float(image.max()))
         stem = f'frame_{frame:05d}'
         np.save(output/f'{stem}.npy', image)
@@ -202,11 +242,15 @@ def run_experiment(config, output, *, hkl_path=None, intensity_mode=None):
         Image.fromarray(image.astype(np.float32)).save(output/f'{stem}.tif')
         with (output/f'{stem}.csv').open('w', newline='') as fp:
             writer = csv.writer(fp)
-            writer.writerow(['h', 'k', 'l', 'intensity', 'x', 'y', 'column', 'row', 'depth', 'sphere_error', 'threshold'])
-            for j in np.flatnonzero(valid):
-                idx = selected[j]
-                writer.writerow([*hkl[idx], intensities[idx], *xy[j], *pixels[j], depths[j], errors[idx], thresholds[idx]])
-        frames.append({'frame': frame, 'angle_deg': float(angle), 'reflections_on_detector': int(valid.sum()), 'image': f'{stem}.npy', 'preview': f'{stem}.png'})
+            columns = ['h', 'k', 'l', 'intensity', 'x', 'y', 'column', 'row', 'depth', 'sphere_error', 'threshold']
+            writer.writerow(columns + (['angle_deg'] if sum_frames > 1 else []))
+            writer.writerows(records)
+        frame_info = {'frame': frame, 'angle_deg': float(sample_angles[0]),
+                      'reflections_on_detector': reflection_count, 'image': f'{stem}.npy', 'preview': f'{stem}.png'}
+        if sum_frames > 1:
+            frame_info.update(sample_angles_deg=sample_angles.tolist(), sample_count=len(sample_angles),
+                              sample_extrinsics=sample_extrinsics)
+        frames.append(frame_info)
     # Read one raw frame at a time; avoid retaining the image stack in memory.
     for frame_info in frames:
         raw = np.load(output/frame_info['image'], mmap_mode='r')
@@ -230,10 +274,16 @@ def main(argv=None):
     parser.add_argument('--start-deg', type=float)
     parser.add_argument('--stop-deg', type=float)
     parser.add_argument('--step-deg', type=float)
+    parser.add_argument('--sum-frames', type=int, help='Sum this many consecutive angular samples per output frame (default: 1)')
+    parser.add_argument('--background-gaussian-amplitude', type=float, help='Gaussian peak gain above the edge multiplier (default: 0)')
+    parser.add_argument('--background-gaussian-sigma-px', type=float, help='Gaussian width in pixels (default: image_size / 4)')
+    parser.add_argument('--background-gaussian-edge-multiplier', type=float, help='Gain far from center (default: 1; use 0 to fade to black)')
     parser.add_argument('--png-scale', choices=['linear', 'log'], help='PNG preview scale (default: log)')
     args = parser.parse_args(argv)
     config = load_config(args.config)
-    for name in ('start_deg', 'stop_deg', 'step_deg'):
+    for name in ('start_deg', 'stop_deg', 'step_deg', 'sum_frames',
+                 'background_gaussian_amplitude', 'background_gaussian_sigma_px',
+                 'background_gaussian_edge_multiplier'):
         if getattr(args, name) is not None:
             config[name] = getattr(args, name)
     if args.png_scale is not None:

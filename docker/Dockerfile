@@ -20,10 +20,9 @@ COPY requirements/ ./requirements/
 RUN python -m pip install --upgrade pip && \
     python -m pip install torch==2.5.1 torchvision==0.20.1 \
         --index-url https://download.pytorch.org/whl/${TORCH_BACKEND} && \
-    python -m pip install -r requirements/requirements.txt -r requirements/requirements-simulation.txt && \
+    python -m pip install -r requirements/requirements.txt -r requirements/requirements-simulation.txt -r requirements/requirements-diffusion.txt && \
     python -m pip check
 COPY . .
-COPY run.sh /usr/local/bin/gda-run
-RUN chmod +x /usr/local/bin/gda-run /workspace/run.sh
-ENTRYPOINT ["/usr/local/bin/gda-run"]
+RUN chmod +x /workspace/run.sh
+ENTRYPOINT ["/workspace/run.sh"]
 CMD ["help"]

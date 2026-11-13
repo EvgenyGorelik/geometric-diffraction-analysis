@@ -13,10 +13,12 @@ data
 output
 rotation_output
 results
-models
+# Model source is included; checkpoint extensions stay excluded below.
 weights
 upload
 *.hkl
 *.pth
+**/*.pth
 *.pt
+**/*.pt
 *.zip

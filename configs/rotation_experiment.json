@@ -6,7 +6,7 @@
   "beta": 89.2448,
   "gamma": 90,
   "wavelength": 0.0251,
-  "resolution": 0.85,
+  "resolution": 0.9,
   "rotation_axis": [
     0,
     1,
@@ -14,18 +14,23 @@
   ],
   "start_deg": -60,
   "stop_deg": 60,
-  "step_deg": 1,
+  "step_deg": 0.1,
+  "sum_frames": 10,
   "initial_euler_deg": [
     0,
     0,
     0
   ],
-  "excitation_error": 0.01,
-  "excitation_error_slope": 0.05,
+  "excitation_error": 0.0001,
+  "excitation_error_slope": 0.0005,
   "intensity_mode": "constant",
   "constant_intensity": 1000,
   "duplicate_policy": "error",
   "image_size": 1024,
+  "background_gaussian_amplitude": 0.75,
+  "background_gaussian_sigma_px": 300,
+  "background_gaussian_edge_multiplier": 0.25,
+  "png_scale": "log",
   "focal_length_px": 10240,
   "spot_radius_px": 5
 }

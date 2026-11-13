@@ -1,0 +1,4 @@
+# Install alongside requirements-simulation.txt and torch==2.5.1.
+mrcfile>=1.5,<2
+tifffile>=2024.8,<2027
+py7zr>=1.0,<2

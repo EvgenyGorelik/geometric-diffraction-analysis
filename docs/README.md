@@ -339,3 +339,18 @@ as zero; empty/all-nonpositive series produce black PNGs. Preview files are
 normalized for viewing; NPY and TIFF retain the quantitative intensity values.
 PNGs are written after all raw frames have been simulated so the common maximum
 is known. The conversion reads one raw frame at a time.
+
+## Synthetic-to-real diffusion pipeline
+
+See [diffraction_diffusion.md](diffraction_diffusion.md) for verified downloads of
+six Zenodo electron-diffraction records, synthetic rotation parameter sweeps,
+real-domain DDPM training and SDEdit image translation. Start with:
+
+```bash
+./run.sh build
+./run.sh diffusion all
+```
+
+Configure sources, sweep ranges, training and translation in
+`configs/diffraction_diffusion.json`. Individual stages and checkpoint resume
+are available through `./run.sh diffusion --help`.
