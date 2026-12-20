@@ -3,16 +3,32 @@ import argparse
 from dataclasses import dataclass
 from itertools import combinations
 import json
+from diffraction.ransac_grid import diffraction_layer_grid
+from diffraction.spot_autocorrelation import diffraction_lags
+from diffraction.physical_peak_support import footprint_area,potential_sites,predicted_volume,score as support_score
 from pathlib import Path
 
 import numpy as np
-from scipy.optimize import least_squares, minimize_scalar
+from scipy.optimize import least_squares
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
 from diffraction.images import IMAGE_SUFFIXES, detect_peaks, load_image, natural_key
 from simulation.rotation_experiment import generate_hkl
 from simulation.utils.simulate_diffraction_experiment import ewald_association
+
+
+METHODS = ('precision-layer', 'precision-global', 'precision-fft')
+
+
+def configure_method(method):
+    """Select the physical diffraction proposal scoring variant for one run."""
+    if method not in METHODS:
+        raise ValueError(f'unknown method: {method}')
+    global USE_AUTOCORR, DENSITY_3D, BOOT_GATE
+    USE_AUTOCORR = method == 'precision-fft'
+    DENSITY_3D = method != 'precision-layer'
+    BOOT_GATE = 4.5
 
 
 @dataclass
@@ -41,51 +57,6 @@ def _sign(v):
     return v if v[j] >= 0 else -v
 
 
-def _grid(points, anchored, tol):
-    """Fit translational periods to a *single* layer, preserving its phase."""
-    if len(points) < 6:
-        return None
-    d, j = cKDTree(points).query(points, k=min(7, len(points)))
-    ds = points[j[:, 1:]] - points[:, None]
-    pool = sorted((_sign(v) for v in ds.reshape(-1, 2)
-                   if np.linalg.norm(v) > 3 * tol), key=np.linalg.norm)
-    periods = []
-    for v in pool:
-        if all(np.linalg.norm(v - w) > tol for w in periods):
-            periods.append(v)
-        if len(periods) == 12:
-            break
-    best, quality = None, None
-    origins = [np.zeros(2)] if anchored else points[np.linspace(0, len(points)-1, min(5, len(points))).astype(int)]
-    for a, b in combinations(periods, 2):
-        A = np.stack((a, b))
-        area = abs(np.linalg.det(A))
-        if area < .22 * np.linalg.norm(a) * np.linalg.norm(b):
-            continue
-        coords = (points[None] - np.array(origins)[:, None]) @ np.linalg.inv(A)
-        ij = np.rint(coords)
-        residual = np.linalg.norm((coords - ij) @ A, axis=-1)
-        for o, z, err in zip(origins, ij, residual):
-            good = err <= tol
-            if good.sum() < max(6, np.ceil(.6 * len(points))):
-                continue
-            idx = np.flatnonzero(good)
-            _, keep = np.unique(z[idx], axis=0, return_index=True)
-            idx = idx[np.sort(keep)]
-            X = z[idx]
-            if len(idx) < max(6, np.ceil(.6 * len(points))) or np.linalg.matrix_rank(X-X[0]) < 2:
-                continue
-            if not anchored:
-                X = np.column_stack((X, np.ones(len(X))))
-            coeff = np.linalg.lstsq(X, points[idx], rcond=None)[0]
-            B = coeff[:2]
-            rms = np.sqrt(np.mean(np.sum((X @ coeff - points[idx])**2, axis=1)))
-            score = (len(idx) - 0.6*rms/tol, abs(np.linalg.det(B)))
-            if quality is None or score > quality:
-                best, quality = (idx, B, rms), score
-    return best
-
-
 def find_layers(q, tol, grid_tol, max_groups=6):
     """Generate near-zone normals; assign disjoint spots only to validated layers."""
     if len(q) < 6:
@@ -112,6 +83,7 @@ def find_layers(q, tol, grid_tol, max_groups=6):
             normals.append(n)
         if len(normals) == 12:
             break
+    fft_lags=diffraction_lags(q[:,:2],grid_tol/1.6) if globals().get("USE_AUTOCORR",False) else None
     best, best_score = [], -np.inf
     for n in normals:
         dist = q @ n
@@ -136,7 +108,12 @@ def find_layers(q, tol, grid_tol, max_groups=6):
         layers = []
         central_basis = None
         for offset, idx in groups:
-            result = _grid(q[idx] @ tangent.T, offset == 0., grid_tol)
+            if fft_lags is not None and len(fft_lags):
+                # Translate detector x/y lags back into this candidate's tangent plane.
+                phase_prior=np.c_[fft_lags[:,:2]@np.linalg.inv(tangent[:,:2]),fft_lags[:,2]]
+                result = diffraction_layer_grid(q[idx] @ tangent.T, offset == 0., grid_tol, phase_prior=phase_prior)
+            else:
+                result = diffraction_layer_grid(q[idx] @ tangent.T, offset == 0., grid_tol)
             if result is None:
                 continue
             ids, B, rms = result
@@ -158,8 +135,11 @@ def find_layers(q, tol, grid_tol, max_groups=6):
                     same_phase = np.linalg.norm((tz-np.rint(tz)) @ central_basis,axis=1)
                     if np.mean(same_phase <= 1.5*grid_tol) >= .7:
                         continue
-            layers.append(Layer(n, offset, idx[ids], B @ tangent, rms))
-        score = sum(len(l.members)*(1-.3*l.rms/grid_tol)-2 for l in layers)
+            region=q[idx] @ tangent.T
+            layer=Layer(n, offset, idx[ids], B @ tangent, rms)
+            layer.support_score=float(support_score(len(ids),len(idx),potential_sites(footprint_area(region,grid_tol),B)))
+            layers.append(layer)
+        score = sum(len(l.members)*l.support_score*(1-.3*l.rms/grid_tol)-2 for l in layers)
         if score > best_score:
             best, best_score = layers, score
     return best
@@ -260,6 +240,7 @@ def quality(reports):
 
 def fit_basis(zones, clouds, rotations, pixels, cal, tolerance, gate, step_model=None):
     """Seed from confidently separated layers, then index and refine all spots."""
+    boot_gate = globals().get("BOOT_GATE", gate)
     periods = _candidate_periods(zones, rotations, tolerance * .35)
     if len(periods) < 3:
         raise ValueError('fewer than three candidate periods from coherent layers')
@@ -282,7 +263,12 @@ def fit_basis(zones, clouds, rotations, pixels, cal, tolerance, gate, step_model
         good = dist < tolerance
         if good.sum() < max(8,.20*len(sample)):
             continue
-        trials.append((np.mean(np.maximum(0,1-(dist/tolerance)**2)), B))
+        support=np.mean(np.maximum(0,1-(dist/tolerance)**2))
+        if globals().get("DENSITY_3D",False):
+            typical_obs=np.mean([len(x) for x in pixels])
+            potential=predicted_volume(cal)/vol
+            support=float(support_score(typical_obs*support,typical_obs,potential))
+        trials.append((support, B))
     if not trials:
         raise ValueError('no plausible full-rank basis; choose a wider tilt range or revisit layer thresholds')
     take = np.linspace(0,len(pixels)-1,min(15,len(pixels))).astype(int)
@@ -291,8 +277,10 @@ def fit_basis(zones, clouds, rotations, pixels, cal, tolerance, gate, step_model
         canonical = _short_basis(B)
         if any(np.linalg.norm(canonical-b) < .7*tolerance for _,b in shortlist):
             continue
-        m = quality(score_frames(B,rotations[take],[pixels[i] for i in take],cal,gate))
-        shortlist.append((m['pair_score'],canonical))
+        m = quality(score_frames(B,rotations[take],[pixels[i] for i in take],cal,boot_gate))
+        rank=(float(support_score(m['matched'],m['observed'],m['predicted']))
+              if globals().get("DENSITY_3D",False) else m['pair_score'])
+        shortlist.append((rank,canonical))
         if len(shortlist) >= 16:
             break
     refined = []
@@ -303,12 +291,17 @@ def fit_basis(zones, clouds, rotations, pixels, cal, tolerance, gate, step_model
         delta = 0.
         if step_model:
             axis, frame_indices, step, low, high = step_model
-        for iteration in range(6):
-            reports = score_frames(B,rs,pixels,cal,gate)
-            met = quality(reports)
-            if met['pair_score'] < old_score-1e-5:
+        best, best_delta = B.copy(), delta
+        for iteration in range(8 if boot_gate>gate else 6):
+            current_gate = boot_gate if iteration < 2 else ((boot_gate+gate)/2 if iteration < 4 else gate)
+            reports = score_frames(B,rs,pixels,cal,current_gate)
+            # Select and compare iterates only at the original 3px gate.
+            fixed = reports if current_gate == gate else score_frames(B,rs,pixels,cal,gate)
+            met = quality(fixed)
+            if met['pair_score'] >= old_score-1e-5:
+                best, best_delta, old_score = B.copy(), delta, met['pair_score']
+            elif current_gate == gate and iteration >= (5 if boot_gate>gate else 1):
                 break
-            best, best_delta, old_score = B.copy(), delta, met['pair_score']
             hh = np.concatenate([r['hkl'] for r in reports])
             if not len(hh) or np.linalg.matrix_rank(hh) < 3:
                 break
@@ -388,6 +381,7 @@ def reconstruct(pixels, rotations, cal, holdout=0, layer_tol=None, grid_tol=None
     use = [i for i in range(len(pixels)) if not holdout or (i+1)%holdout]
     test = sorted(set(range(len(pixels))) - set(use))
     zones = [find_layers(clouds[i],layer_tol,grid_tol) for i in use]
+    if globals().get('TRACE_ZONES', False): globals()['ZONE_COUNTS'] = (sum(map(len,zones)), sum(bool(z) for z in zones))
     args = (zones,[clouds[i] for i in use])
     tails = ([pixels[i] for i in use],cal,1.8*layer_tol,gate)
     scan_step, tested_steps, step_margin = None, [], None
@@ -443,12 +437,14 @@ def reconstruct(pixels, rotations, cal, holdout=0, layer_tol=None, grid_tol=None
                 holdout_indices=test,ambiguous=ambiguity,alternatives=alternatives,
                 layer_tolerance_inv_angstrom=layer_tol, grid_tolerance_inv_angstrom=grid_tol,
                 orientations=rotations,scan_step_deg=scan_step,scan_step_search=tested_steps,
+                initial_reciprocal_basis=initial, initial_step_deg=seed_step,
                 step_score_margin=step_margin,frames=[dict(r,layers=layer_report.get(i,[]),
                 detected_peaks=pixels[i],holdout=i in test) for i,r in enumerate(reports)])
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--method', choices=METHODS, default='precision-fft')
     p.add_argument('--input',required=True,type=Path)
     p.add_argument('--output',required=True,type=Path)
     p.add_argument('--image-size',required=True,type=int)
@@ -472,6 +468,9 @@ def main(argv=None):
     p.add_argument('--grid-tol',type=float)
     p.add_argument('--gate-px',type=float,default=3.)
     a = p.parse_args(argv)
+    configure_method(a.method)
+    if a.grid_tol is None:
+        a.grid_tol = 3.2 / (a.wavelength * a.focal_px) if a.wavelength > 0 and a.focal_px > 0 else None
     try:
         values = (a.wavelength,a.focal_px,a.resolution,a.shell,a.gate_px)
         if (min(values) <= 0 or not np.isfinite(values).all() or a.image_size < 8
@@ -548,6 +547,9 @@ def main(argv=None):
         print(json.dumps({k:result[k] for k in ('cell','fit','holdout','ambiguous','scan_step_deg')},indent=2))
     except (ValueError,OSError,np.linalg.LinAlgError) as e:
         p.exit(2,f'zone-index: {e}\n')
+
+
+configure_method('precision-fft')
 
 
 if __name__ == '__main__':

@@ -172,3 +172,6 @@ cython_debug/
 
 
 data
+
+# Generated diffraction scans and fit outputs
+/results/

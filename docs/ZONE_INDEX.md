@@ -40,6 +40,5 @@ The default `zone-index` launcher uses `--method precision-fft`: it proposes rep
 - `--method precision-layer`: precision-weighted scoring of 2D layer candidates only.
 - `--method precision-global`: also incorporates predicted density when shortlisting 3D hypotheses.
 - `--method precision-fft`: also adds 2D spot autocorrelation proposals. The FFT computes the autocorrelation; it does not filter the image or synthesize new observations.
-- `zone-index-baseline`: original layer and 3D candidate scoring, for comparison.
 
 See [synthetic benchmark and reproduction commands](../benchmarks/zone_index/README.md).

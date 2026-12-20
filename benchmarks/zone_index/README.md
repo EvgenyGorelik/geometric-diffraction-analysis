@@ -36,11 +36,8 @@ From the repository root, smoke-test all three precision-weighted variants on th
   --cells 100 --output results/zone-index-synthetic
 ```
 
-The runner writes one JSON per trial plus aggregate summaries, and can resume the same run from the same directory. To rerun the original combined-noise baseline in a separate directory:
+The runner writes one JSON per trial plus aggregate summaries, and can resume the same run from the same directory.
 
-```bash
-./run.sh --gpus none python -m benchmarks.zone_index.frozen_benchmark \
-  --output results/zone-index-original
-```
+The original baseline runner is preserved in [commit 5a882f4](https://github.com/EvgenyGorelik/geometric-diffraction-analysis/tree/5a882f48391f43f478f0cca527ab8960788f0ada/benchmarks/zone_index). The current branch reruns the three precision-weighted arms; the archived earlier results remain in the comparison.
 
 Use the same detector calibration for reproduction. See [indexer documentation](../../docs/ZONE_INDEX.md) for running on a separate calibrated image sequence.

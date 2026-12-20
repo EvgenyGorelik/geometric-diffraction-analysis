@@ -2,10 +2,9 @@
 import argparse,os,sys,json,time,traceback
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor,as_completed
-from collections import Counter
 import numpy as np
-from benchmarks.zone_index import frozen_benchmark as b
-from diffraction import zone_index_variant as z
+from benchmarks.zone_index import synthetic_inputs as b
+from diffraction import zone_index as z
 from diffraction.physical_peak_support import score as support_score
 
 p=Path(__file__).parent
@@ -13,11 +12,8 @@ truth=json.loads((p/'frozen_cells.json').read_text())
 for c in truth:
  c['reciprocal_basis_first_view']=np.array(c['reciprocal_basis_first_view'])
  c['direct_basis_first_view']=np.array(c['direct_basis_first_view'])
-b.draw=lambda i:truth[i]
 ARMS=z.METHODS
-base_reconstruct=z.reconstruct
 base_fit=z.fit_basis
-b.zi=z
 def trial(i,j,arm):
     z.configure_method(arm)
     z.TRACE_ZONES=True
@@ -28,8 +24,11 @@ def trial(i,j,arm):
         return ans
     z.fit_basis=traced
     grid=3.2/(b.CAL['wavelength']*b.CAL['focal'])
-    z.reconstruct=lambda pix,R,cal,holdout,**k:base_reconstruct(pix,R,cal,holdout,grid_tol=grid,**k)
-    out=b.work(i,j)
+    try:
+        out=b.work(i,j,cell=truth[i],reconstruct=lambda *a,**kw:z.reconstruct(*a,grid_tol=grid,**kw))
+    finally:
+        z.fit_basis=base_fit
+        z.TRACE_ZONES=False
     def near(B):
         bt=truth[i]['reciprocal_basis_first_view']; U=B@np.linalg.inv(bt); Ui=np.rint(U)
         return abs(round(np.linalg.det(Ui)))==1 and np.max(np.abs(U-Ui))<.15

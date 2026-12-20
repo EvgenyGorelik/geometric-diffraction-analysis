@@ -20,7 +20,6 @@ Commands (remaining arguments are forwarded unchanged):
   overlay               Create image overlays
   extract-peaks         Extract diffraction peaks
   zone-index            Reconstruct one calibrated diffraction lattice from images
-  zone-index-baseline   Run the original diffraction indexer
   test                  Run regression tests
   python                Run an arbitrary Python command/module
   shell                 Open bash inside the container
@@ -63,7 +62,7 @@ command="${1:-help}"
 if (($#)); then shift; fi
 case "$command" in
     help|-h|--help) usage; exit 0 ;;
-    simulate|simulate-random|train|train-segmentation|infer|infer-segmentation|split|prepare-segmentation|convert-tif|synthetic|stats|overlay|extract-peaks|zone-index|zone-index-baseline|test|python|shell|build) ;;
+    simulate|simulate-random|train|train-segmentation|infer|infer-segmentation|split|prepare-segmentation|convert-tif|synthetic|stats|overlay|extract-peaks|zone-index|test|python|shell|build) ;;
     *) echo "Unknown command: $command. Run ./run.sh help." >&2; exit 2 ;;
 esac
 
@@ -97,8 +96,7 @@ if [[ "${GDA_IN_CONTAINER:-0}" == 1 || "$local_mode" == 1 ]]; then
         stats) module=data_processing.get_img_stats ;;
         overlay) module=data_processing.create_overlay ;;
         extract-peaks) module=utils.extract_peaks ;;
-        zone-index) module=diffraction.zone_index_variant ;;
-        zone-index-baseline) module=diffraction.zone_index ;;
+        zone-index) module=diffraction.zone_index ;;
         test) exec "$python_bin" -m unittest discover -s tests -v "$@" ;;
         python) exec "$python_bin" "$@" ;;
         shell) exec bash "$@" ;;
@@ -133,9 +131,7 @@ fi
 if [[ "$gpus" != none ]]; then run_args+=(--gpus "$gpus"); fi
 run_args+=(--volume "$repo_dir:/workspace" --workdir /workspace)
 run_args+=("${mounts[@]}")
-if [[ "$command" == zone-index || "$command" == zone-index-baseline ]]; then
-    module=diffraction.zone_index_variant
-    if [[ "$command" == zone-index-baseline ]]; then module=diffraction.zone_index; fi
-    exec docker "${run_args[@]}" "$image" python -m "$module" "$@"
+if [[ "$command" == zone-index ]]; then
+    exec docker "${run_args[@]}" "$image" python -m diffraction.zone_index "$@"
 fi
 exec docker "${run_args[@]}" "$image" "$command" "$@"
