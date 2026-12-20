@@ -42,3 +42,5 @@ The default `zone-index` launcher uses `--method precision-fft`: it proposes rep
 - `--method precision-fft`: also adds 2D spot autocorrelation proposals. The FFT computes the autocorrelation; it does not filter the image or synthesize new observations.
 
 See [synthetic benchmark and reproduction commands](../benchmarks/zone_index/README.md).
+
+For a local window and native installers, see the [standalone desktop application](DESKTOP.md).
