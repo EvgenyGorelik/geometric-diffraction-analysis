@@ -84,7 +84,7 @@ sys.exit(6)
 
     def test_repository_layout(self):
         visible_files = {p.name for p in ROOT.iterdir() if p.is_file() and not p.name.startswith('.')}
-        self.assertEqual(visible_files, {'run.sh'})
+        self.assertEqual(visible_files, {'README.md', 'run.sh'})
         self.assertTrue((ROOT/'docker/Dockerfile').is_file())
         self.assertTrue((ROOT/'docker/Dockerfile.dockerignore').is_file())
         for module in ('simulation.simulate_experiment', 'training.train',

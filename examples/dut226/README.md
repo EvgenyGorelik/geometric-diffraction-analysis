@@ -32,3 +32,5 @@ You can also extract just the top-level `DUT-226.mrc` in your archive manager.
 The tested desktop run recovered edge lengths **18.951, 18.944, and 3.781 Å**, with angles **87.421°, 87.201°, and 117.372°**, in the app’s basis order. The deposited Olex CIF gives **3.782, 18.927, and 18.950 Å** with angles **117.42°, 92.75°, and 92.68°** in its own axis order. Equivalent cells can reorder or reverse axes. Here, reversing the app’s c axis changes α and β to their supplementary angles while preserving the lattice. Compare equivalent bases, not column positions.
 
 Expect about **250/529 held-out observed spots matched**, **1.21 px RMS on matched spots**, and an **ambiguity flag**. The cell is close to the deposited reference even though many spots are unmatched. This result uses the desktop’s default detector and a fixed beam center, not the research benchmark’s stronger detector and per-frame center estimates. Neither workflow uses the reference cell to fit the result.
+
+To inspect the matches in reciprocal space, click **3D lattice…** after indexing. Select a frame, then drag to rotate. Orange points are the same matches shown in the 2D preview.

@@ -41,7 +41,7 @@ class ZoneIndexTest(unittest.TestCase):
             config = dict(image_size=512,principal_point_px=[256,256],max_peaks=250,peak_min_distance=2)
             px = [detect_peaks(np.load(f),config)[:,:2].astype(float)
                   for f in sorted(Path(d).glob('frame_*.npy'))]
-        rots = Rotation.from_euler('y',np.arange(len(px))*2,degrees=True).as_matrix()
+        rots = Rotation.from_rotvec(np.deg2rad(2*np.arange(len(px)))[:, None]*[0, 1, 0]).as_matrix()
         cal = dict(wavelength=.0251,focal=11000.,center=np.array([256,256]),resolution=1.6,
                    shell=.018,slope=0.,size=512)
         ans = reconstruct(px,rots,cal,holdout=5)

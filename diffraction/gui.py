@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageTk
 
 from diffraction.desktop_io import open_scan, run_index
+from diffraction.lattice_view import LatticeWindow
 from diffraction.zone_index import METHODS
 
 TITLE = "Diffraction Indexer"
@@ -65,6 +66,7 @@ class IndexerApp:
         self.root = root
         self.ctx = mp.get_context("spawn")
         self.job = self.events = self.result = self.raw_json = self.scan = self.photo = None
+        self.lattice_window = None
         self.dead_polls = 0
         self.metadata = {}
         self.source = tk.StringVar()
@@ -142,6 +144,8 @@ class IndexerApp:
         self.spin.bind("<Return>", lambda _: self.preview())
         self.spin.pack(side="left", padx=5)
         ttk.Checkbutton(strip, text="Spot overlay", variable=self.overlay, command=self.preview).pack(side="left")
+        self.lattice_button = ttk.Button(strip, text="3D lattice…", command=self.open_lattice, state="disabled")
+        self.lattice_button.pack(side="left", padx=8)
         self.frame_label = ttk.Label(strip, text="")
         self.frame_label.pack(side="right")
 
@@ -164,14 +168,15 @@ class IndexerApp:
     def reload_scan(self):
         if not self.source.get() or self.job:
             return
+        self.clear_lattice()
+        self.result = self.raw_json = None
+        self.save_button.configure(state="disabled")
+        self.summary.set("Run indexing to see the unit cell and held-out fit.")
         try:
             if self.scan is not None:
                 self.scan.close()
                 self.scan = None
             self.scan = open_scan(Path(self.source.get()).expanduser(), flip_y=self.flip.get())
-            self.result = self.raw_json = None
-            self.save_button.configure(state="disabled")
-            self.summary.set("Run indexing to see the unit cell and held-out fit.")
             self.frame.set(1)
             self.spin.configure(to=len(self.scan))
             self.source_label.set(f"{len(self.scan)} frames · {self.scan.size} × {self.scan.size} px")
@@ -366,6 +371,7 @@ class IndexerApp:
         if r.get("holdout_indices"):
             self.frame.set(int(r["holdout_indices"][0])+1)
         self.save_button.configure(state="normal")
+        self.lattice_button.configure(state="normal")
         self.preview()
 
     def export_result(self):
@@ -379,6 +385,32 @@ class IndexerApp:
             except OSError as exc:
                 messagebox.showerror("Result not saved", str(exc))
 
+    def clear_lattice(self):
+        if self.lattice_window and self.lattice_window.alive():
+            self.lattice_window.window.destroy()
+        self.lattice_window = None
+        self.lattice_button.configure(state="disabled")
+
+    def current_frame(self):
+        try:
+            index = self.frame.get() - 1
+        except tk.TclError:
+            index = 0
+        return min(max(index, 0), len(self.scan)-1)
+
+    def select_frame(self, index):
+        self.frame.set(index+1)
+        self.preview()
+
+    def open_lattice(self):
+        if not self.result:
+            return
+        if self.lattice_window and self.lattice_window.alive():
+            self.lattice_window.window.deiconify()
+            self.lattice_window.window.lift()
+            return
+        self.lattice_window = LatticeWindow(self.root, self.result, self.current_frame(), self.select_frame)
+
     def preview(self):
         canvas = self.canvas
         canvas.delete("all")
@@ -387,7 +419,9 @@ class IndexerApp:
                                text="Select a tilt series to preview its frames.")
             return
         try:
-            i = min(max(self.frame.get()-1, 0), len(self.scan)-1)
+            i = self.current_frame()
+            if self.lattice_window and self.lattice_window.alive():
+                self.lattice_window.show_frame(i)
             frame = np.asarray(self.scan[i])
             stride = max(1, int(np.ceil(max(frame.shape)/768)))
             small = frame[::stride, ::stride].astype(float)
