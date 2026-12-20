@@ -1,0 +1,20 @@
+{
+  "wavelength": 0.0251,
+  "detector_scale": 0.002,
+  "axis": [
+    -0.9999617095361701,
+    0.008750969174898857,
+    0.0
+  ],
+  "step_deg": 1,
+  "center": [
+    504.32133912441134,
+    507.4292169356951
+  ],
+  "resolution": 1.1111111111111112,
+  "shell": 0.003,
+  "slope": 0.014,
+  "flip_y": true,
+  "holdout_every": 5,
+  "method": "precision-fft"
+}

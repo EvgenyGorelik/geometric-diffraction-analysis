@@ -37,3 +37,5 @@ python -m diffraction.gui
 Then open `results/index-demo-scan` in the desktop app and load the example JSON. Metadata keys: `wavelength`, `detector_scale`, `resolution`, `shell`, optional `slope`, `center` (x, y), `flip_y`, `method`, `holdout_every`, and exactly one of `step_deg`, `estimate_step` ([lower, upper]), `angles_deg` (one value per frame), or `rotations` (one 3×3 crystal-to-lab matrix per frame). Supply `axis` (x, y, z) for the angle/step modes. Scans with a blank center use detector midpoint, not a beam-center fit.
 
 This is a candidate **unit cell**, not an atomic structure. Raw real scans can need better peak detection, per-frame beam-center correction, or independent calibration; a high spot score is not proof of a correct cell. See [the indexer guide](ZONE_INDEX.md).
+
+For a real scan with a ready-made calibration file, follow the [DUT‑226 Zenodo demo](../examples/dut226/README.md).

@@ -13,7 +13,7 @@ Download or clone this branch and extract the source if needed. No Docker or GPU
 
 Open **Geometric Diffraction** from your application menu. Select a raw MRC, TIFF, or NPZ stack, or an ordered image folder, and load or enter the scan calibration. The app displays the candidate cell, ambiguity status, and held-out spot overlays, and exports a JSON report. Scan data stays on your computer.
 
-The Ubuntu 24.04 installer and desktop workflow were tested end to end. The Windows installer is included but has not been tested on Windows. See the [desktop guide](docs/DESKTOP.md) for metadata fields and the validation demo.
+The Ubuntu 24.04 installer and desktop workflow were tested end to end. The Windows installer is included but has not been tested on Windows. See the [desktop guide](docs/DESKTOP.md) for metadata fields, or try the [DUT‑226 Zenodo walkthrough](examples/dut226/README.md) with a real tilt series.
 
 ## CLI and benchmarks
 
