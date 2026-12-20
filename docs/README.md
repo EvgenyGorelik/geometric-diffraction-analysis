@@ -339,3 +339,7 @@ as zero; empty/all-nonpositive series produce black PNGs. Preview files are
 normalized for viewing; NPY and TIFF retain the quantitative intensity values.
 PNGs are written after all raw frames have been simulated so the common maximum
 is known. The conversion reads one raw frame at a time.
+
+## Calibrated diffraction indexing
+
+See [zone indexing](ZONE_INDEX.md) and the [synthetic benchmark](../benchmarks/zone_index/README.md).

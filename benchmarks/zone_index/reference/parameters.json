@@ -1,0 +1,92 @@
+{
+  "seed": 20261220,
+  "cell_count": 100,
+  "lengths_angstrom": [
+    7,
+    17
+  ],
+  "angles_deg": [
+    75,
+    105
+  ],
+  "orientation": "uniform SO(3)",
+  "step_uniform_deg": [
+    1.65,
+    2.35
+  ],
+  "calibration": {
+    "wavelength": 0.0251,
+    "focal": 11000.0,
+    "center": [
+      256.0,
+      256.0
+    ],
+    "resolution": 1.6,
+    "shell": 0.016,
+    "slope": 0.0,
+    "size": 512
+  },
+  "detector": {
+    "principal_point_px": [
+      256.0,
+      256.0
+    ],
+    "max_peaks": 250,
+    "beamstop_radius_px": 2.0,
+    "peak_min_distance": 2
+  },
+  "start_deg": -61,
+  "n_frames": 61,
+  "axis": [
+    0.0,
+    1.0,
+    0.0
+  ],
+  "holdout_every": 5,
+  "signed_step_search_deg": [
+    1.55,
+    2.45
+  ],
+  "reprojection_gate_px": 3.0,
+  "spot_radius_px": 1,
+  "spot_intensity": 1000,
+  "levels": [
+    {
+      "name": "clean",
+      "jitter_per_axis_sd_px": 0.0,
+      "independent_peak_drop_probability": 0.0,
+      "decoy_fraction_of_clean_peaks": 0.0
+    },
+    {
+      "name": "light",
+      "jitter_per_axis_sd_px": 0.75,
+      "independent_peak_drop_probability": 0.1,
+      "decoy_fraction_of_clean_peaks": 0.1
+    },
+    {
+      "name": "moderate",
+      "jitter_per_axis_sd_px": 1.5,
+      "independent_peak_drop_probability": 0.2,
+      "decoy_fraction_of_clean_peaks": 0.25
+    },
+    {
+      "name": "heavy",
+      "jitter_per_axis_sd_px": 3.0,
+      "independent_peak_drop_probability": 0.35,
+      "decoy_fraction_of_clean_peaks": 0.4
+    },
+    {
+      "name": "severe",
+      "jitter_per_axis_sd_px": 5.0,
+      "independent_peak_drop_probability": 0.5,
+      "decoy_fraction_of_clean_peaks": 0.6
+    }
+  ],
+  "decoys": "round(fraction * clean spots) uniform in disk around beam through outermost clean spot, same intensity",
+  "success": "integer basis change with determinant \u00b11 and max fractional deviation <0.1; max of three aligned direct vector tip errors <2% of its true length; no other alignment or scaling",
+  "source_hashes": {
+    "diffraction/zone_index.py": "b682856265ceabe246d005b07203a344bac44262e60ac58e7fffc0dd159d7132",
+    "diffraction/images.py": "c002cbf50d3ede670f2b43da5250f8a2252dd473994c47b3759ad94d5d34a6a7",
+    "simulation/rotation_experiment.py": "f919ef1eb802a010a147ceae113f6b120eb3b4fb1ff8ea3608cd24a08faf0c01"
+  }
+}
