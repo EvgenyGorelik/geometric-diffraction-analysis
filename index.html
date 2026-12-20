@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometric Diffraction Analysis</title>
+<meta name="description" content="Index calibrated electron-diffraction tilt series. Inspect matched spots in a rotatable reciprocal lattice and reproduce the DUT-226 demo.">
+<meta name="theme-color" content="#131328">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top-shell"><div class="wrap top">
+  <a class="brand" href="./"><img src="assets/mark.svg" width="36" height="36" alt=""> Geometric Diffraction</a>
+  <nav aria-label="Main"><a href="#demo">Demo</a><a href="#results">Evaluation</a><a href="#install">Install</a></nav>
+</div></header>
+<main id="content">
+<div class="dark">
+<section class="hero wrap" aria-labelledby="headline">
+  <p class="eyebrow"><span class="dot"></span> Electron diffraction · Desktop indexer</p>
+  <h1 id="headline">From diffraction spots<br>to a <em>3D lattice.</em></h1>
+  <p class="lede">Recover a candidate unit cell from a calibrated tilt series. Then inspect which spots support it, one frame at a time.</p>
+  <div class="actions">
+    <a class="button primary" href="downloads/geometric-diffraction-desktop.zip" download>Download installer ZIP <span aria-hidden="true">↓</span></a>
+    <a class="button secondary" href="#demo">Explore the real-data demo <span aria-hidden="true">↘</span></a>
+  </div>
+  <p class="detail">Ubuntu &amp; Windows scripts · Runs locally · No GPU required</p>
+</section>
+<figure class="wrap showcase" id="demo">
+  <div class="frame-bar"><span>01 / REAL DATA</span><span>DUT‑226 · FRAME 105 · HELD OUT</span></div>
+  <a href="assets/dut226-frame-105.png"><img src="assets/dut226-frame-105.png" width="1283" height="738" alt="DUT-226 diffraction image at left and the reciprocal-space scatter plot at right. Frame 105 is selected, and 23 matched lattice sites appear in orange."></a>
+  <figcaption>
+    <div><strong>One frame, two views.</strong> In the desktop app, click a frame to update the 2D preview and 3D highlights. Drag to rotate and scroll to zoom.</div>
+    <div class="legend"><span><i class="orange"></i> Matched</span><span><i class="cyan"></i> Predicted, unmatched in 3D</span><span><i class="gray"></i> Lattice context</span></div>
+  </figcaption>
+</figure>
+</div>
+
+<section class="wrap section" id="results" aria-labelledby="results-title">
+  <div class="section-head"><p class="eyebrow">02 / Evaluation</p><h2 id="results-title">Where indexing works</h2><p>Ground-truth recovery on simulated cells and spot matching on a real scan answer different questions. Results are reported separately.</p></div>
+  <div class="results-grid">
+    <article class="card">
+      <p class="eyebrow">Synthetic · 100 cells per level</p><h3>Cell recovery under perturbation</h3>
+      <p class="small">Original baseline vs. precision-weighted 2D + 3D with autocorrelation.</p>
+      <div class="chart-key"><span><i class="baseline"></i> Original</span><span><i class="enhanced"></i> Precision + autocorrelation</span></div>
+      <table class="chart">
+        <caption class="sr">Recovered cells out of 100 at each perturbation level</caption>
+        <thead class="sr"><tr><th>Level</th><th>Original</th><th>Precision + autocorrelation</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Clean</th><td><span class="bar baseline" style="--v:99%">99</span></td><td><span class="bar enhanced" style="--v:100%">100</span></td></tr>
+          <tr><th scope="row">Light</th><td><span class="bar baseline" style="--v:69%">69</span></td><td><span class="bar enhanced" style="--v:99%">99</span></td></tr>
+          <tr><th scope="row">Moderate</th><td><span class="bar baseline" style="--v:4%">4</span></td><td><span class="bar enhanced" style="--v:99%">99</span></td></tr>
+          <tr><th scope="row">Heavy</th><td><span class="bar baseline" style="--v:0%">0</span></td><td><span class="bar enhanced" style="--v:9%">9</span></td></tr>
+          <tr><th scope="row">Severe</th><td><span class="bar baseline" style="--v:0%">0</span></td><td><span class="bar enhanced" style="--v:0%">0</span></td></tr>
+        </tbody>
+      </table>
+      <p class="small">Recovery requires all three direct-space vector tips to be within 2% after equivalent reindexing, without extra rotation or rescaling. All noisy solutions in the precision + autocorrelation run were flagged ambiguous.</p>
+      <a class="text-link" href="https://github.com/EvgenyGorelik/geometric-diffraction-analysis/tree/aebb43efbfc0f9c5379d88344f50fc67c85782bb/benchmarks/zone_index">Benchmark protocol and CSVs ↗</a>
+    </article>
+    <article class="card real">
+      <p class="eyebrow">Real scan · DUT‑226</p><h3>Desktop demo, held out</h3>
+      <dl class="stats">
+        <div><dt>Detected spots matched</dt><dd>250 / 529</dd></div>
+        <div><dt>RMS error of matched spots</dt><dd>1.21 px</dd></div>
+        <div><dt>Spot-matching F1</dt><dd>0.208</dd></div>
+      </dl>
+      <p class="small">26 of 130 frames held out. The indexer flagged the candidate cell as ambiguous. The RMS measures matched spots only, not the quality of all predictions.</p>
+      <a class="text-link" href="https://github.com/EvgenyGorelik/geometric-diffraction-analysis/tree/aebb43efbfc0f9c5379d88344f50fc67c85782bb/examples/dut226">Reproduce this scan ↗</a>
+    </article>
+  </div>
+</section>
+
+<section class="install" id="install" aria-labelledby="install-title">
+<div class="wrap section">
+  <div class="section-head"><p class="eyebrow">03 / Installation</p><h2 id="install-title">Run it on your computer</h2><p>Download and extract the ZIP, then use the installer for your platform. The first install needs internet access to install dependencies. Diffraction scans are processed locally.</p></div>
+  <div class="platform">
+    <div class="card"><h3>Ubuntu</h3><p>Open a terminal in the extracted folder.</p><pre><code>bash install/install-ubuntu.sh</code></pre><p class="small">Tested on Ubuntu 24.04.</p></div>
+    <div class="card"><h3>Windows 10/11</h3><p>From the extracted folder, double-click:</p><pre><code>install/install-windows.cmd</code></pre><p class="small">Installer included; not yet tested on Windows.</p></div>
+  </div>
+  <div class="try"><h3>Try DUT‑226</h3><ol>
+    <li>From the extracted folder, run <code>python3 examples/dut226/download.py</code> (Windows: <code>py -3</code> instead of <code>python3</code>).</li>
+    <li>In Geometric Diffraction, open <code>data/demo-dut226/DUT-226.mrc</code> and load <code>examples/dut226/calibration.json</code>.</li>
+    <li>Click <strong>Run indexing</strong>, then <strong>3D lattice…</strong>. The download script transfers about 202 MB when the server supports range requests; the extracted stack needs about 546 MB.</li>
+  </ol></div>
+  <div class="actions"><a class="button primary" href="downloads/geometric-diffraction-desktop.zip" download>Download installer ZIP <span aria-hidden="true">↓</span></a><a class="text-link" href="downloads/SHA256SUMS">SHA-256 checksum</a></div>
+  <p class="small">Source snapshot: <a href="https://github.com/EvgenyGorelik/geometric-diffraction-analysis/commit/aebb43efbfc0f9c5379d88344f50fc67c85782bb"><code>aebb43e</code></a>. The ZIP contains the app, installers, and demo downloader, not the scan.</p>
+</div>
+</section>
+</main>
+<footer class="wrap site-footer">
+  <div><strong>Geometric Diffraction Analysis</strong><p>A candidate unit cell is not a solved atomic structure.</p></div>
+  <div><a href="https://github.com/EvgenyGorelik/geometric-diffraction-analysis/tree/feat/diffraction-zone-index">Source on GitHub ↗</a><p>DUT‑226 frame adapted from Tatiana Gorelik (2026), <a href="https://doi.org/10.5281/zenodo.21487333">Zenodo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Display contrast and overlays added.</p></div>
+</footer>
+</body>
+</html>
