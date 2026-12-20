@@ -13,7 +13,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="top-shell"><div class="wrap top">
   <a class="brand" href="./"><img src="assets/mark.svg" width="36" height="36" alt=""> Geometric Diffraction</a>
-  <nav aria-label="Main"><a href="#demo">Demo</a><a href="#results">Evaluation</a><a href="#install">Install</a></nav>
+  <nav aria-label="Main"><a href="#demo">Demo</a><a href="#methods">Methods</a><a href="#results">Evaluation</a><a href="#install">Install</a></nav>
 </div></header>
 <main id="content">
 <div class="dark">
@@ -37,11 +37,47 @@
 </figure>
 </div>
 
+<section class="methods" id="methods" aria-labelledby="methods-title">
+ <div class="wrap section">
+   <div class="section-head"><p class="eyebrow">02 / Methods</p><h2 id="methods-title">How the indexers work</h2><p>Six variants use the same diffraction geometry. What changes is how they propose repeat vectors and decide which candidate grids and bases are worth refining.</p></div>
+   <div class="shared-flow"><h3>Shared pipeline</h3><ol class="pipeline" aria-label="Shared calibrated diffraction pipeline"><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="4"/><circle cx="10" cy="12" r="1.5"/><circle cx="17" cy="9" r="1.5"/><circle cx="22" cy="19" r="1.5"/><circle cx="11" cy="21" r="1.5"/><circle cx="17" cy="16" r="1.5"/></svg><span>01</span></div><strong>Detect spots</strong><small>Read calibrated images and locate spot centroids.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M4 23A24 24 0 0 0 28 7M4 19A19 19 0 0 0 24 6M4 26h24M7 6v20"/><circle cx="14" cy="21" r="1.5"/><circle cx="22" cy="15" r="1.5"/></svg><span>02</span></div><strong>Lift to reciprocal space</strong><small>Map centroids onto the nominal Ewald sphere.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="m3 13 13-7 13 7-13 7zM3 18l13 7 13-7M3 23l13 7 13-7"/><path d="M9 13h1m5-3h1m4 5h1"/></svg><span>03</span></div><strong>Separate layers</strong><small>Test a central layer through 000 and possible parallel offset layers.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 5h22v22H5zM5 12h22M5 19h22M12 5v22M19 5v22"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="19" r="2"/></svg><span>04</span></div><strong>Estimate 2D periods</strong><small>Keep repeat vectors supported by an integer grid.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="m16 3 12 7v12l-12 7-12-7V10zM4 10l12 7 12-7M16 17v12M16 3v7"/></svg><span>05</span></div><strong>Assemble a 3D basis</strong><small>Rotate periods into a common frame and test independent triplets.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="3" y="4" width="26" height="24" rx="3"/><path d="m7 13 2 2 4-5m3 3h8M7 21l2 2 4-5m3 3h8"/></svg><span>06</span></div><strong>Refine and check</strong><small>Reproject visible sites, refine using fitting frames, then score held-out frames.</small></li></ol>
+   <p class="diagram-note"><strong>Input:</strong> a tilt series with wavelength, detector scale, beam center, and tilt geometry. <strong>Output:</strong> a candidate reciprocal basis, corresponding unit cell, frame matches, and ambiguity flag. The reference cell is not used in fitting.</p></div>
+   <div class="method-list"><h3>Compare the six methods</h3><p class="small">Open a card to see its flow. Highlighted stages show the key changes.</p>
+   <details class="fold method" id="method-original">
+      <summary><span><strong>Original</strong><small>Choose repeat vectors by directly testing spot differences.</small></span><span class="method-tag">Archived baseline</span></summary>
+      <div class="fold-body"><ol class="pipeline" aria-label="Original pipeline"><li class=changed><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 25 15 7 27 23zM5 25l16-10m-6-8 6 8 6 8"/><circle cx="5" cy="25" r="2"/><circle cx="15" cy="7" r="2"/><circle cx="27" cy="23" r="2"/></svg><span>01 · KEY CHANGE</span></div><strong>Generate candidates</strong><small>Take in-layer spot differences and examine pairs.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 5h22v22H5zM5 12h22M5 19h22M12 5v22M19 5v22"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="19" r="2"/></svg><span>02</span></div><strong>Fit integer grids</strong><small>Choose distinct inlier sites; rank by support and residual.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="m16 3 12 7v12l-12 7-12-7V10zM4 10l12 7 12-7M16 17v12M16 3v7"/></svg><span>03</span></div><strong>Rank 3D bases</strong><small>Pool periods across tilts; shortlist by agreement and balanced spot F1.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="3" y="4" width="26" height="24" rx="3"/><path d="m7 13 2 2 4-5m3 3h8M7 21l2 2 4-5m3 3h8"/></svg><span>04</span></div><strong>Refine and score</strong><small>Fit one basis; evaluate reprojection on held-out frames.</small></li></ol><p class="diagram-note">The original layer fit enforces grid support but does not estimate the number of unobserved sites at the 2D proposal stage.</p></div>
+    </details>
+<details class="fold method" id="method-ransac">
+      <summary><span><strong>RANSAC</strong><small>Use a RANSAC-style grid search; reward supported observations.</small></span><span class="method-tag">Archived baseline</span></summary>
+      <div class="fold-body"><ol class="pipeline" aria-label="RANSAC pipeline"><li class=changed><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 25 15 7 27 23zM5 25l16-10m-6-8 6 8 6 8"/><circle cx="5" cy="25" r="2"/><circle cx="15" cy="7" r="2"/><circle cx="27" cy="23" r="2"/></svg><span>01 · KEY CHANGE</span></div><strong>Sample grid hypotheses</strong><small>Test candidate pairs of periods and grid phases.</small></li><li class=changed><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 5h22v22H5zM5 12h22M5 19h22M12 5v22M19 5v22"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="19" r="2"/></svg><span>02 · KEY CHANGE</span></div><strong>Keep inlier grids</strong><small>Score observed points near predicted grid sites; refine on inliers.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="m16 3 12 7v12l-12 7-12-7V10zM4 10l12 7 12-7M16 17v12M16 3v7"/></svg><span>03</span></div><strong>Build 3D candidates</strong><small>Carry accepted layer periods into the multiview basis search.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="3" y="4" width="26" height="24" rx="3"/><path d="m7 13 2 2 4-5m3 3h8M7 21l2 2 4-5m3 3h8"/></svg><span>04</span></div><strong>Refine and score</strong><small>Use one-to-one reprojection matches and report held-out F1.</small></li></ol><p class="diagram-note">This proposal score does not count unsupported predicted sites. A very fine grid can put many measured spots near a grid site and still predict far too many extra reflections.</p></div>
+    </details>
+<details class="fold method" id="method-fft-ransac">
+      <summary><span><strong>RANSAC + autocorrelation</strong><small>Propose better repeat offsets before the same inlier-first scoring.</small></span><span class="method-tag">Archived baseline</span></summary>
+      <div class="fold-body"><ol class="pipeline" aria-label="RANSAC + autocorrelation pipeline"><li class=changed><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M3 25h26M5 7v18M10 22v-6m5 6V7m5 15V11m5 11v-5"/><circle cx="15" cy="7" r="2"/></svg><span>01 · KEY CHANGE</span></div><strong>Compute spot autocorrelation</strong><small>Find repeated displacement peaks in a rasterized spot map.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 5h22v22H5zM5 12h22M5 19h22M12 5v22M19 5v22"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="19" r="2"/></svg><span>02</span></div><strong>Test the offsets in RANSAC</strong><small>Validate these proposals inside layers; keep inlier-based ranking.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="m16 3 12 7v12l-12 7-12-7V10zM4 10l12 7 12-7M16 17v12M16 3v7"/></svg><span>03</span></div><strong>Build 3D candidates</strong><small>Pool the accepted periods across the calibrated tilts.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="3" y="4" width="26" height="24" rx="3"/><path d="m7 13 2 2 4-5m3 3h8M7 21l2 2 4-5m3 3h8"/></svg><span>04</span></div><strong>Refine and score</strong><small>Use the same held-out one-to-one spot evaluation.</small></li></ol><p class="diagram-note">Autocorrelation helps find repeat directions, but does not by itself penalize an overly dense grid. FFT is used to calculate the autocorrelation; it does not filter the observed spots.</p></div>
+    </details>
+<details class="fold method" id="method-precision-layer">
+      <summary><span><strong>Precision 2D</strong><small>Penalize overly dense grids during 2D layer selection.</small></span><span class="method-tag">precision-layer</span></summary>
+      <div class="fold-body"><ol class="pipeline" aria-label="Precision 2D pipeline"><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 25 15 7 27 23zM5 25l16-10m-6-8 6 8 6 8"/><circle cx="5" cy="25" r="2"/><circle cx="15" cy="7" r="2"/><circle cx="27" cy="23" r="2"/></svg><span>01</span></div><strong>Generate candidates</strong><small>Use geometric period hypotheses, without autocorrelation.</small></li><li class=changed><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M4 23a12 12 0 0 1 24 0H4zm12-3 6-7M8 16l2 2m6-7v3m8 2-2 2"/></svg><span>02 · KEY CHANGE</span></div><strong>Score 2D precision</strong><small>Use F0.5 with estimated site counts in the observed footprint.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="m16 3 12 7v12l-12 7-12-7V10zM4 10l12 7 12-7M16 17v12M16 3v7"/></svg><span>03</span></div><strong>Rank 3D bases</strong><small>Use observed support, then balanced spot F1; no added 3D density penalty.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="3" y="4" width="26" height="24" rx="3"/><path d="m7 13 2 2 4-5m3 3h8M7 21l2 2 4-5m3 3h8"/></svg><span>04</span></div><strong>Refine and score</strong><small>Reproject and evaluate using balanced held-out spot F1.</small></li></ol><p class="diagram-note">F0.5 favors precision over recall. It penalizes a 2D grid that explains many observations only by creating many unsupported sites.</p></div>
+    </details>
+<details class="fold method" id="method-precision-global">
+      <summary><span><strong>Precision 2D + 3D</strong><small>Carry the density check into 3D hypothesis selection.</small></span><span class="method-tag">precision-global</span></summary>
+      <div class="fold-body"><ol class="pipeline" aria-label="Precision 2D + 3D pipeline"><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 25 15 7 27 23zM5 25l16-10m-6-8 6 8 6 8"/><circle cx="5" cy="25" r="2"/><circle cx="15" cy="7" r="2"/><circle cx="27" cy="23" r="2"/></svg><span>01</span></div><strong>Generate candidates</strong><small>Use geometric period hypotheses, without autocorrelation.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M4 23a12 12 0 0 1 24 0H4zm12-3 6-7M8 16l2 2m6-7v3m8 2-2 2"/></svg><span>02</span></div><strong>Score 2D precision</strong><small>Retain the layer-level F0.5 density check.</small></li><li class=changed><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="m16 3 12 7v12l-12 7-12-7V10zM4 10l12 7 12-7M16 17v12M16 3v7"/></svg><span>03 · KEY CHANGE</span></div><strong>Score 3D precision</strong><small>Estimate site density for coarse ranking, then use predicted spots in the shortlist.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="3" y="4" width="26" height="24" rx="3"/><path d="m7 13 2 2 4-5m3 3h8M7 21l2 2 4-5m3 3h8"/></svg><span>04</span></div><strong>Refine and score</strong><small>Keep balanced one-to-one spot F1 for final evaluation.</small></li></ol><p class="diagram-note">The extra penalty applies before final refinement. This reduces the chance that an overly fine 3D basis crowds the shortlist even when its 2D layer candidates looked plausible.</p></div>
+    </details>
+<details class="fold method" id="method-precision-fft">
+      <summary><span><strong>Precision 2D + 3D + autocorrelation</strong><small>Combine autocorrelation proposals with both density checks.</small></span><span class="method-tag">precision-fft · desktop default</span></summary>
+      <div class="fold-body"><ol class="pipeline" aria-label="Precision 2D + 3D + autocorrelation pipeline"><li class=changed><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M3 25h26M5 7v18M10 22v-6m5 6V7m5 15V11m5 11v-5"/><circle cx="15" cy="7" r="2"/></svg><span>01 · KEY CHANGE</span></div><strong>Propose repeat offsets</strong><small>Compute spot autocorrelation and test its displacement peaks in the candidate layer.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M4 23a12 12 0 0 1 24 0H4zm12-3 6-7M8 16l2 2m6-7v3m8 2-2 2"/></svg><span>02</span></div><strong>Score 2D precision</strong><small>Keep RANSAC grid proposals with good F0.5 support and modest density.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="m16 3 12 7v12l-12 7-12-7V10zM4 10l12 7 12-7M16 17v12M16 3v7"/></svg><span>03</span></div><strong>Score 3D precision</strong><small>Shortlist bases with support across tilts and penalize excess predictions.</small></li><li><div class="node-top"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="3" y="4" width="26" height="24" rx="3"/><path d="m7 13 2 2 4-5m3 3h8M7 21l2 2 4-5m3 3h8"/></svg><span>04</span></div><strong>Refine and score</strong><small>Fit on training views, then report balanced F1 on held-out frames.</small></li></ol><p class="diagram-note">The FFT assists proposal generation only. The physical forward projection and held-out metric are the same as in the other precision-weighted variants. Highest real-data recovery in this benchmark: 6 of 7.</p></div>
+    </details>
+   </div>
+   <p class="method-source"><a class="text-link" href="https://github.com/EvgenyGorelik/geometric-diffraction-analysis/blob/aebb43efbfc0f9c5379d88344f50fc67c85782bb/docs/ZONE_INDEX.md">Indexing guide and source ↗</a></p>
+ </div>
+</section>
+
 <section class="wrap section" id="results" aria-labelledby="results-title">
-  <div class="section-head"><p class="eyebrow">02 / Evaluation</p><h2 id="results-title">Where indexing works</h2><p>Ground-truth recovery on simulated cells and spot matching on a real scan answer different questions. Results are reported separately. <a href="#real-data">Jump to the seven-scan real-data benchmark ↓</a></p></div>
+  <div class="section-head"><p class="eyebrow">03 / Evaluation</p><h2 id="results-title">Where indexing works</h2><p>Ground-truth recovery on simulated cells and spot matching on a real scan answer different questions. Results are reported separately. <a href="#real-data">Jump to the seven-scan real-data benchmark ↓</a></p></div>
   <div class="results-grid">
-    <article class="card">
-      <p class="eyebrow">Synthetic · 100 cells per level</p><h3>Cell recovery under perturbation</h3>
+    <details class="fold">
+      <summary><span><strong>Synthetic recovery</strong><small>100 cells per level · 99/100 recovered at moderate noise by the leading method</small></span></summary>
+      <div class="fold-body"><h3>Cell recovery under perturbation</h3>
       <p class="small">Original baseline vs. precision-weighted 2D + 3D with autocorrelation.</p>
       <div class="chart-key"><span><i class="baseline"></i> Original</span><span><i class="enhanced"></i> Precision + autocorrelation</span></div>
       <table class="chart">
@@ -57,9 +93,11 @@
       </table>
       <p class="small">Recovery requires all three direct-space vector tips to be within 2% after equivalent reindexing, without extra rotation or rescaling. All noisy solutions in the precision + autocorrelation run were flagged ambiguous.</p>
       <a class="text-link" href="https://github.com/EvgenyGorelik/geometric-diffraction-analysis/tree/aebb43efbfc0f9c5379d88344f50fc67c85782bb/benchmarks/zone_index">Benchmark protocol and CSVs ↗</a>
-    </article>
-    <article class="card real">
-      <p class="eyebrow">Real scan · DUT‑226</p><h3>Desktop demo, held out</h3>
+      </div>
+    </details>
+    <details class="fold">
+      <summary><span><strong>DUT‑226 desktop demo</strong><small>250/529 held-out spots matched · 1.21 px RMS</small></span></summary>
+      <div class="fold-body"><h3>Desktop demo, held out</h3>
       <dl class="stats">
         <div><dt>Detected spots matched</dt><dd>250 / 529</dd></div>
         <div><dt>RMS error of matched spots</dt><dd>1.21 px</dd></div>
@@ -67,14 +105,17 @@
       </dl>
       <p class="small">26 of 130 frames held out. The indexer flagged the candidate cell as ambiguous. The RMS measures matched spots only, not the quality of all predictions.</p>
       <a class="text-link" href="https://github.com/EvgenyGorelik/geometric-diffraction-analysis/tree/aebb43efbfc0f9c5379d88344f50fc67c85782bb/examples/dut226">Reproduce this scan ↗</a>
-    </article>
+      </div>
+    </details>
   </div>
   <section class="real-benchmark" id="real-data" aria-labelledby="real-title">
     <div class="section-head"><p class="eyebrow">Real data benchmark · 7 scans · 6 methods</p>
       <h2 id="real-title">Recovery on real scans</h2>
       <p>Precision-weighted indexing with autocorrelation recovered <strong>6 of 7</strong> reference cells and had the best mean held-out spot F1 (<strong>0.291</strong>). All seven of its solutions were still flagged ambiguous.</p>
     </div>
-    <div class="real-benchmark-grid">
+    <details class="fold" id="real-results">
+      <summary><span><strong>Compare methods and individual scans</strong><small>Recovery counts, held-out F1 and cell errors</small></span></summary>
+      <div class="fold-body"><div class="real-benchmark-grid">
       <article class="card">
         <h3>Method comparison</h3>
         <table class="score-table"><caption class="sr">Results across the seven primary real scans</caption>
@@ -103,28 +144,35 @@
         <p class="small">Beauveriolide Q missed the primary Olex CIF reference: its largest edge error was 3.19%, above the 2% cutoff.</p>
       </article>
     </div>
-    <div class="protocol">
-      <h3>How to read these numbers</h3>
+      </div>
+    </details>
+    <details class="fold protocol">
+      <summary><span><strong>Evaluation protocol and reference cells</strong><small>Recovery criteria, calibration and reference caveats</small></span></summary>
+      <div class="fold-body">
       <p>No reference cell or orientation matrix was used as a fitting input. Every fifth frame was held out. The spot matching gate was 3 px at a 1024 px evaluation width. Cell recovery requires all edge errors ≤2%, all angle errors ≤2°, and absolute volume error ≤5% after equivalent reindexing, without free rescaling.</p>
       <p>Two scans use refined CIFs; the other five use scan-specific PETS2 indexing, not independently solved structures. The benchmark uses a different peak extraction and calibration workflow from the DUT‑226 desktop demo above. One exploratory Co DHG scan was also evaluated and is in the CSV, but is excluded from the seven-scan comparison because it uses an image-estimated tilt axis and a merged MTZ cell as a proxy reference.</p>
-      <div class="real-links"><a class="text-link" href="downloads/real-data-evaluation.csv" download>Download per-scan metrics (CSV) ↓</a>
+      </div>
+    </details>
+    <div class="real-links"><a class="text-link" href="downloads/real-data-evaluation.csv" download>Download per-scan metrics (CSV) ↓</a>
       <span class="small">Data: <a href="https://zenodo.org/records/21487333">DUT‑226</a> · <a href="https://zenodo.org/records/13943915">Beauveriolide Q</a> · <a href="https://zenodo.org/records/18402256">Nitroxoline scans</a></span></div>
-    </div>
   </section>
 </section>
 
 <section class="install" id="install" aria-labelledby="install-title">
 <div class="wrap section">
-  <div class="section-head"><p class="eyebrow">03 / Installation</p><h2 id="install-title">Run it on your computer</h2><p>Download and extract the ZIP, then use the installer for your platform. The first install needs internet access to install dependencies. Diffraction scans are processed locally.</p></div>
+  <div class="section-head"><p class="eyebrow">04 / Installation</p><h2 id="install-title">Run it on your computer</h2><p>Download and extract the ZIP, then use the installer for your platform. The first install needs internet access to install dependencies. Diffraction scans are processed locally.</p></div>
   <div class="platform">
-    <div class="card"><h3>Ubuntu</h3><p>Open a terminal in the extracted folder.</p><pre><code>bash install/install-ubuntu.sh</code></pre><p class="small">Tested on Ubuntu 24.04.</p></div>
-    <div class="card"><h3>Windows 10/11</h3><p>From the extracted folder, double-click:</p><pre><code>install/install-windows.cmd</code></pre><p class="small">Installer included; not yet tested on Windows.</p></div>
+    <details class="fold"><summary><span><strong>Ubuntu</strong><small>Tested on Ubuntu 24.04</small></span></summary><div class="fold-body"><p>Open a terminal in the extracted folder.</p><pre><code>bash install/install-ubuntu.sh</code></pre></div></details>
+    <details class="fold"><summary><span><strong>Windows 10/11</strong><small>Installer included; not yet tested on Windows</small></span></summary><div class="fold-body"><p>From the extracted folder, double-click:</p><pre><code>install/install-windows.cmd</code></pre></div></details>
   </div>
-  <div class="try"><h3>Try DUT‑226</h3><ol>
+  <details class="fold try">
+    <summary><span><strong>Try DUT‑226</strong><small>Download the example and load it with the supplied calibration</small></span></summary>
+    <div class="fold-body"><ol>
     <li>From the extracted folder, run <code>python3 examples/dut226/download.py</code> (Windows: <code>py -3</code> instead of <code>python3</code>).</li>
     <li>In Geometric Diffraction, open <code>data/demo-dut226/DUT-226.mrc</code> and load <code>examples/dut226/calibration.json</code>.</li>
     <li>Click <strong>Run indexing</strong>, then <strong>3D lattice…</strong>. The download script transfers about 202 MB when the server supports range requests; the extracted stack needs about 546 MB.</li>
-  </ol></div>
+    </ol></div>
+  </details>
   <div class="actions"><a class="button primary" href="downloads/geometric-diffraction-desktop.zip" download>Download installer ZIP <span aria-hidden="true">↓</span></a><a class="text-link" href="downloads/SHA256SUMS">SHA-256 checksum</a></div>
   <p class="small">Source snapshot: <a href="https://github.com/EvgenyGorelik/geometric-diffraction-analysis/commit/aebb43efbfc0f9c5379d88344f50fc67c85782bb"><code>aebb43e</code></a>. The ZIP contains the app, installers, and demo downloader, not the scan.</p>
 </div>
@@ -134,5 +182,6 @@
   <div><strong>Geometric Diffraction Analysis</strong><p>A candidate unit cell is not a solved atomic structure.</p></div>
   <div><a href="https://github.com/EvgenyGorelik/geometric-diffraction-analysis/tree/feat/diffraction-zone-index">Source on GitHub ↗</a><p>DUT‑226 frame adapted from Tatiana Gorelik (2026), <a href="https://doi.org/10.5281/zenodo.21487333">Zenodo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Display contrast and overlays added.</p></div>
 </footer>
+<script defer src="assets/sections.js"></script>
 </body>
 </html>
