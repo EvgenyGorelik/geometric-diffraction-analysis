@@ -7,7 +7,7 @@
 <meta name="description" content="Index calibrated electron-diffraction tilt series. Inspect matched spots in a rotatable reciprocal lattice and reproduce the DUT-226 demo.">
 <meta name="theme-color" content="#131328">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site-mobile.css?v=1">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -19,7 +19,7 @@
 <div class="dark">
 <section class="hero wrap" aria-labelledby="headline">
   <p class="eyebrow"><span class="dot"></span> Electron diffraction · Desktop indexer</p>
-  <h1 id="headline">From diffraction spots<br>to a <em>3D lattice.</em></h1>
+  <h1 id="headline">From diffraction spots<br> to a <em>3D lattice.</em></h1>
   <p class="lede">Recover a candidate unit cell from a calibrated tilt series. Then inspect which spots support it, one frame at a time.</p>
   <div class="actions">
     <a class="button primary" href="downloads/geometric-diffraction-desktop.zip" download>Download installer ZIP <span aria-hidden="true">↓</span></a>
@@ -29,7 +29,11 @@
 </section>
 <figure class="wrap showcase" id="demo">
   <div class="frame-bar"><span>01 / REAL DATA</span><span>DUT‑226 · FRAME 105 · HELD OUT</span></div>
-  <a href="assets/dut226-frame-105.png"><img src="assets/dut226-frame-105.png" width="1283" height="738" alt="DUT-226 diffraction image at left and the reciprocal-space scatter plot at right. Frame 105 is selected, and 23 matched lattice sites appear in orange."></a>
+  <a class="demo-desktop" href="assets/dut226-frame-105.png"><img src="assets/dut226-frame-105.png" width="1283" height="738" alt="DUT-226 diffraction image at left and the reciprocal-space scatter plot at right. Frame 105 is selected, and 23 matched lattice sites appear in orange."></a>
+  <div class="demo-mobile">
+    <a href="assets/dut226-detector.png"><span>Detector image</span><img src="assets/dut226-detector.png" width="478" height="502" alt="DUT-226 frame 105, with detected spots in cyan and matched predictions in orange." loading="lazy"></a>
+    <a href="assets/dut226-reciprocal.png"><span>3D reciprocal lattice</span><img src="assets/dut226-reciprocal.png" width="560" height="458" alt="Reciprocal lattice fit for DUT-226 frame 105, showing 23 matched sites in orange." loading="lazy"></a>
+  </div>
   <figcaption>
     <div><strong>One frame, two views.</strong> In the desktop app, click a frame to update the 2D preview and 3D highlights. Drag to rotate and scroll to zoom.</div>
     <div class="legend"><span><i class="orange"></i> Matched</span><span><i class="cyan"></i> Predicted, unmatched in 3D</span><span><i class="gray"></i> Lattice context</span></div>
@@ -182,6 +186,6 @@
   <div><strong>Geometric Diffraction Analysis</strong><p>A candidate unit cell is not a solved atomic structure.</p></div>
   <div><a href="https://github.com/EvgenyGorelik/geometric-diffraction-analysis/tree/feat/diffraction-zone-index">Source on GitHub ↗</a><p>DUT‑226 frame adapted from Tatiana Gorelik (2026), <a href="https://doi.org/10.5281/zenodo.21487333">Zenodo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Display contrast and overlays added.</p></div>
 </footer>
-<script defer src="assets/sections.js"></script>
+<script defer src="assets/sections.js?v=1"></script>
 </body>
 </html>
