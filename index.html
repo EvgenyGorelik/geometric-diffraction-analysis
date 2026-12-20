@@ -38,7 +38,7 @@
 </div>
 
 <section class="wrap section" id="results" aria-labelledby="results-title">
-  <div class="section-head"><p class="eyebrow">02 / Evaluation</p><h2 id="results-title">Where indexing works</h2><p>Ground-truth recovery on simulated cells and spot matching on a real scan answer different questions. Results are reported separately.</p></div>
+  <div class="section-head"><p class="eyebrow">02 / Evaluation</p><h2 id="results-title">Where indexing works</h2><p>Ground-truth recovery on simulated cells and spot matching on a real scan answer different questions. Results are reported separately. <a href="#real-data">Jump to the seven-scan real-data benchmark ↓</a></p></div>
   <div class="results-grid">
     <article class="card">
       <p class="eyebrow">Synthetic · 100 cells per level</p><h3>Cell recovery under perturbation</h3>
@@ -69,6 +69,48 @@
       <a class="text-link" href="https://github.com/EvgenyGorelik/geometric-diffraction-analysis/tree/aebb43efbfc0f9c5379d88344f50fc67c85782bb/examples/dut226">Reproduce this scan ↗</a>
     </article>
   </div>
+  <section class="real-benchmark" id="real-data" aria-labelledby="real-title">
+    <div class="section-head"><p class="eyebrow">Real data benchmark · 7 scans · 6 methods</p>
+      <h2 id="real-title">Recovery on real scans</h2>
+      <p>Precision-weighted indexing with autocorrelation recovered <strong>6 of 7</strong> reference cells and had the best mean held-out spot F1 (<strong>0.291</strong>). All seven of its solutions were still flagged ambiguous.</p>
+    </div>
+    <div class="real-benchmark-grid">
+      <article class="card">
+        <h3>Method comparison</h3>
+        <table class="score-table"><caption class="sr">Results across the seven primary real scans</caption>
+          <thead><tr><th scope="col">Method</th><th scope="col">Recovered</th><th scope="col">Mean F1</th></tr></thead>
+          <tbody><tr class=leader><th scope="row">Precision 2D + 3D + autocorrelation</th><td><span class="recovery" style="--v:85.7%">6 / 7</span></td><td>0.291</td></tr>
+<tr><th scope="row">Precision 2D + 3D</th><td><span class="recovery" style="--v:71.4%">5 / 7</span></td><td>0.270</td></tr>
+<tr><th scope="row">Precision 2D</th><td><span class="recovery" style="--v:57.1%">4 / 7</span></td><td>0.278</td></tr>
+<tr><th scope="row">Original</th><td><span class="recovery" style="--v:57.1%">4 / 7</span></td><td>0.241</td></tr>
+<tr><th scope="row">RANSAC + autocorrelation</th><td><span class="recovery" style="--v:28.6%">2 / 7</span></td><td>0.163</td></tr>
+<tr><th scope="row">RANSAC</th><td><span class="recovery" style="--v:28.6%">2 / 7</span></td><td>0.156</td></tr></tbody>
+        </table>
+        <p class="small">F1 is the mean of per-scan scores from one-to-one matches of predicted and detected spots on held-out frames. Higher is better.</p>
+      </article>
+      <article class="card">
+        <h3>Per-scan results: best method</h3>
+        <table class="score-table scans"><caption class="sr">Real scans with precision weighting and autocorrelation</caption>
+          <thead><tr><th scope="col">Scan / reference</th><th scope="col">Cell result</th><th scope="col">F1</th></tr></thead>
+          <tbody><tr><th scope="row">DUT‑226<small>Refined CIF</small></th><td><span class="outcome passed">Recovered</span><small>0.09% max edge error</small></td><td>0.412</td></tr>
+<tr><th scope="row">Beauveriolide Q<small>Refined CIF</small></th><td><span class="outcome missed">Missed</span><small>3.19% max edge error</small></td><td>0.194</td></tr>
+<tr><th scope="row">Nitroxoline<small>PETS2 indexing</small></th><td><span class="outcome passed">Recovered</span><small>0.71% max edge error</small></td><td>0.226</td></tr>
+<tr><th scope="row">Nitroxoline Al<small>PETS2 indexing</small></th><td><span class="outcome passed">Recovered</span><small>1.17% max edge error</small></td><td>0.186</td></tr>
+<tr><th scope="row">Nitroxoline Cu<small>PETS2 indexing</small></th><td><span class="outcome passed">Recovered</span><small>0.96% max edge error</small></td><td>0.363</td></tr>
+<tr><th scope="row">Nitroxoline Mg<small>PETS2 indexing</small></th><td><span class="outcome passed">Recovered</span><small>0.28% max edge error</small></td><td>0.225</td></tr>
+<tr><th scope="row">Nitroxoline PMA<small>PETS2 indexing</small></th><td><span class="outcome passed">Recovered</span><small>0.23% max edge error</small></td><td>0.429</td></tr></tbody>
+        </table>
+        <p class="small">Beauveriolide Q missed the primary Olex CIF reference: its largest edge error was 3.19%, above the 2% cutoff.</p>
+      </article>
+    </div>
+    <div class="protocol">
+      <h3>How to read these numbers</h3>
+      <p>No reference cell or orientation matrix was used as a fitting input. Every fifth frame was held out. The spot matching gate was 3 px at a 1024 px evaluation width. Cell recovery requires all edge errors ≤2%, all angle errors ≤2°, and absolute volume error ≤5% after equivalent reindexing, without free rescaling.</p>
+      <p>Two scans use refined CIFs; the other five use scan-specific PETS2 indexing, not independently solved structures. The benchmark uses a different peak extraction and calibration workflow from the DUT‑226 desktop demo above. One exploratory Co DHG scan was also evaluated and is in the CSV, but is excluded from the seven-scan comparison because it uses an image-estimated tilt axis and a merged MTZ cell as a proxy reference.</p>
+      <div class="real-links"><a class="text-link" href="downloads/real-data-evaluation.csv" download>Download per-scan metrics (CSV) ↓</a>
+      <span class="small">Data: <a href="https://zenodo.org/records/21487333">DUT‑226</a> · <a href="https://zenodo.org/records/13943915">Beauveriolide Q</a> · <a href="https://zenodo.org/records/18402256">Nitroxoline scans</a></span></div>
+    </div>
+  </section>
 </section>
 
 <section class="install" id="install" aria-labelledby="install-title">

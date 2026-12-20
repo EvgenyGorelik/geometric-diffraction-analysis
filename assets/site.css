@@ -75,3 +75,26 @@ pre{margin:7px 0;background:#17172e;color:#b9f4e3;padding:10px;border-radius:6px
 @media(max-width:720px){.wrap{width:calc(100% - 32px)}.top{flex-wrap:wrap}.hero{padding-block:50px 32px}.dark{padding-bottom:32px}.section{padding-block:40px}.showcase figcaption,.results-grid,.platform,.site-footer{grid-template-columns:1fr}.frame-bar{font-size:.67rem}}
 @media(max-width:380px){.frame-bar{display:block}.frame-bar span{display:block}.card{padding:14px}.stats div{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.real-benchmark{padding-top:48px;margin-top:45px;border-top:1px solid var(--line);scroll-margin-top:18px}
+.real-benchmark-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.score-table{width:100%;border-collapse:collapse;table-layout:fixed;margin:12px 0}
+.score-table th,.score-table td{border-bottom:1px solid var(--line);padding:8px 5px;text-align:left;overflow-wrap:break-word}
+.score-table thead th{color:var(--muted);font-size:.77rem;line-height:1.2}
+.score-table tbody th{font-weight:620;font-size:.88rem}
+.score-table th:first-child{width:53%}
+.score-table th:nth-child(2){width:28%}
+.score-table th:last-child,.score-table td:last-child{text-align:right}
+.score-table td{font-variant-numeric:tabular-nums;font-size:.85rem}
+.score-table small{display:block;color:var(--muted);font-size:.72rem;font-weight:450}
+.score-table .leader{background:#e8f8f2}
+.recovery{position:relative;display:block;isolation:isolate;padding:1px 5px;border-radius:4px;background:#f1eef9;white-space:nowrap;font-weight:660}
+.recovery::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--v);background:#d9ceff;z-index:-1;border-radius:4px}
+.leader .recovery::before{background:#9be2d1}
+.outcome{font-size:.82rem;font-weight:680}
+.passed{color:#17624f}.missed{color:#924518}
+.protocol{margin-top:16px;padding:16px 19px;background:#f1eff9;border-radius:11px}
+.protocol p{font-size:.9rem;color:var(--muted);margin:7px 0}
+.real-links{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;margin-top:12px}
+@media(max-width:850px){.real-benchmark-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.score-table th:first-child{width:47%}.score-table th:nth-child(2){width:33%}.score-table th,.score-table td{padding-inline:3px}.score-table td:last-child{white-space:nowrap}.real-benchmark{padding-top:30px;margin-top:28px}}
